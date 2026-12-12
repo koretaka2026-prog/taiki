@@ -157,11 +157,7 @@ input[type=text],select{
 <!-- せってい -->
 <div class="sheet" id="sheet">
   <div class="panel" role="dialog" aria-label="せってい">
-    <h2>✏️ じぶんで かく</h2>
-    <div class="row">
-      <input type="text" id="free" placeholder="ここに かいてね" aria-label="はなしたいこと">
-      <button class="act read" id="freeGo">🔊 よむ</button>
-    </div>
+    <h2>⚙️ せってい</h2>
     <h3>🎙️ こえの しゅるい</h3>
     <div class="row"><select id="voiceSel" aria-label="こえ"></select></div>
     <h3>🎚️ こえの たかさ</h3>
@@ -529,14 +525,6 @@ function initSettings() {
   $("openSet").onclick = () => openSheet("sheet");
   $("closeSet").onclick = () => closeSheet("sheet");
   ["sheet", "sheet2"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeSheet(id); }));
-
-  $("freeGo").onclick = () => {
-    const text = $("free").value.trim();
-    if (!text) return;
-    closeSheet("sheet");
-    announce(text);
-  };
-  $("free").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("freeGo").click(); } });
 
   $("voiceSel").onchange = e => { state.voiceName = e.target.value; save(); speak(GREETING); };
   bindSegment("pitch", "pitch");
