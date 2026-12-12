@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>きもちボード</title>
+<meta name="claude:search" content="絵カードをタップすると気持ちや「ほしい」ことを声に出して伝えてくれる、ひらがなの大きなボタンのコミュニケーションアプリです。小さな子どもでも使えます。AAC（拡大代替コミュニケーション）のトークボードに似ています。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eaf6ff; --ink:#173047; --panel:#ffffff; --line:#bfdcf2; --stage:#173047; --stage-ink:#ffffff;
+  --c1:#ffd9e0; --c2:#ffe9b3; --c3:#d3f0d0; --c4:#d9dcff; --c5:#ffd9bd;
+  --accent:#ff6b4a; --accent-ink:#fff;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1c2a; --ink:#eaf4ff; --panel:#18293a; --line:#2d4660; --stage:#eaf4ff; --stage-ink:#0f1c2a;
+    --c1:#5a2c37; --c2:#5a4a1d; --c3:#2a4a2c; --c4:#33366b; --c5:#5a3820;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1c2a; --ink:#eaf4ff; --panel:#18293a; --line:#2d4660; --stage:#eaf4ff; --stage-ink:#0f1c2a;
+  --c1:#5a2c37; --c2:#5a4a1d; --c3:#2a4a2c; --c4:#33366b; --c5:#5a3820;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;font-weight:700;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+
+.stage{background:var(--stage);color:var(--stage-ink);border-radius:28px;padding:14px;text-align:center;min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}
+.stage .big{font-size:76px;line-height:1}
+.stage .say{font-size:clamp(26px,7vw,40px);font-weight:900}
+.stage.pop .big{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.hint{font-size:20px;opacity:.8}
+
+.strip{display:flex;gap:8px;align-items:center;margin:12px 0;background:var(--panel);border:3px dashed var(--line);border-radius:22px;padding:8px;min-height:72px}
+.chips{flex:1;display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.chip{font-size:34px;background:var(--bg);border-radius:14px;padding:2px 8px}
+.act{border-radius:18px;padding:12px 14px;font-size:20px;font-weight:900}
+.read{background:var(--accent);color:var(--accent-ink)}
+.clear{background:var(--bg);border:3px solid var(--line)}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tab{padding:10px 2px;border-radius:18px;background:var(--panel);border:3px solid var(--line);font-size:clamp(15px,4.2vw,22px);font-weight:900;line-height:1.2}
+.tab span{display:block;font-size:28px}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{aspect-ratio:1/1.05;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s}
+.card:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.card .e{font-size:clamp(40px,13vw,64px);line-height:1}
+.card .t{font-size:clamp(14px,4vw,20px);font-weight:900;padding:0 4px;text-align:center;line-height:1.2}
+
+details{margin-top:18px;background:var(--panel);border:3px solid var(--line);border-radius:22px;padding:10px 14px}
+summary{font-size:20px;font-weight:900;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:22px;padding:12px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
+.speed button{flex:1;padding:12px 4px;border-radius:16px;background:var(--bg);border:3px solid var(--line);font-size:18px;font-weight:900}
+.speed button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{margin:10px 0 0;font-size:16px;opacity:.85}
+@media (prefers-reduced-motion:reduce){.stage.pop .big{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="big" id="big">👆</div>
+    <div class="say" id="say">えを おしてね</div>
+    <div class="hint" id="hint">こえが でるよ</div>
+  </section>
+
+  <section class="strip" aria-label="ならべたカード">
+    <div class="chips" id="chips"></div>
+    <button class="act read" id="readAll">🔊 ぜんぶ よむ</button>
+    <button class="act clear" id="clearAll" aria-label="けす">🗑️</button>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <section class="grid" id="grid"></section>
+
+  <details>
+    <summary>✏️ じぶんで かく</summary>
+    <div class="row">
+      <input type="text" id="free" placeholder="ここに かいてね" aria-label="はなしたいこと">
+      <button class="act read" id="freeGo">🔊 よむ</button>
+    </div>
+  </details>
+  <details>
+    <summary>⚙️ こえの はやさ</summary>
+    <div class="row speed" id="speed">
+      <button data-r="0.7">🐢 ゆっくり</button>
+      <button data-r="0.95" aria-pressed="true">🙂 ふつう</button>
+      <button data-r="1.2">🐇 はやい</button>
+    </div>
+    <p class="note" id="note"></p>
+  </details>
+</main>
+
+<script>
+const TABS=[
+ {id:"feel",label:"きもち",icon:"😊",color:"--c1",cards:[
+  ["😊","うれしい","うれしいよ"],["😆","たのしい","たのしいよ"],["😢","かなしい","かなしいよ"],
+  ["😠","おこってる","おこっているよ"],["😨","こわい","こわいよ"],["😪","ねむい","ねむいよ"],
+  ["😫","つかれた","つかれたよ"],["😳","はずかしい","はずかしいよ"],["😟","しんぱい","しんぱいだよ"],
+  ["🥰","だいすき","だいすきだよ"],["😣","いや","いやだよ"],["😌","ほっとした","ほっとしたよ"]]},
+ {id:"want",label:"ほしい",icon:"🙋",color:"--c2",cards:[
+  ["💧","おみず","おみずが のみたいです"],["🍚","ごはん","ごはんが たべたいです"],["🚽","トイレ","トイレに いきたいです"],
+  ["🧸","あそぶ","あそびたいです"],["🛏️","やすむ","やすみたいです"],["🏠","おうち","おうちに かえりたいです"],
+  ["🤝","てつだって","てつだってください"],["➕","もっと","もっと おねがいします"],["✋","おわり","おわりにします"],
+  ["📖","ほん","ほんが よみたいです"],["🎵","おんがく","おんがくが ききたいです"],["🫂","ぎゅっ","ぎゅっと してほしいです"]]},
+ {id:"body",label:"からだ",icon:"🤕",color:"--c3",cards:[
+  ["🤕","あたま","あたまが いたいです"],["🤢","おなか","おなかが いたいです"],["😵","きもちわるい","きもちが わるいです"],
+  ["🥵","あつい","あついです"],["🥶","さむい","さむいです"],["🦷","は","はが いたいです"],
+  ["👂","みみ","みみが いたいです"],["🖐️","かゆい","かゆいです"],["🤧","はな","はなが ずるずるします"]]},
+ {id:"reply",label:"へんじ",icon:"💬",color:"--c4",cards:[
+  ["⭕","はい","はい"],["❌","いいえ","いいえ"],["🙏","ありがとう","ありがとう"],
+  ["🙇","ごめんね","ごめんね"],["❓","わからない","わかりません"],["⏳","まって","ちょっと まってください"],
+  ["🌅","おはよう","おはよう"],["👋","さようなら","さようなら"],["👍","いいよ","いいよ"],
+  ["🙌","やったー","やったー"],["🆘","たすけて","たすけてください"],["📣","きいて","きいてください"]]}
+];
+let cur=0, rate=0.95, picked=[], voice=null;
+const $=id=>document.getElementById(id);
+
+function pickVoice(){
+  const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];
+  voice=vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"))||null;
+  $("note").textContent = !("speechSynthesis" in window)
+    ? "このブラウザでは こえが でません。ほかのブラウザで ひらいてね。"
+    : (voice?"":"にほんごの こえが みつかりません。スマホの せっていを たしかめてね。");
+}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+
+function speak(text){
+  if(!("speechSynthesis" in window)||!text)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="ja-JP"; u.rate=rate; u.pitch=1.05;
+  if(voice)u.voice=voice;
+  speechSynthesis.speak(u);
+}
+function show(e,t,h){
+  $("big").textContent=e; $("say").textContent=t; $("hint").textContent=h||"";
+  const s=$("stage"); s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
+}
+function renderTabs(){
+  $("tabs").innerHTML="";
+  TABS.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.className="tab"; b.setAttribute("role","tab"); b.setAttribute("aria-selected",i===cur);
+    b.innerHTML=`<span>${t.icon}</span>${t.label}`;
+    b.onclick=()=>{cur=i;renderTabs();renderGrid()};
+    $("tabs").appendChild(b);
+  });
+}
+function renderGrid(){
+  const g=$("grid"); g.innerHTML="";
+  const t=TABS[cur];
+  t.cards.forEach(([e,l,s])=>{
+    const b=document.createElement("button");
+    b.className="card"; b.style.background=`var(${t.color})`;
+    b.setAttribute("aria-label",l);
+    b.innerHTML=`<span class="e">${e}</span><span class="t">${l}</span>`;
+    b.onclick=()=>{
+      show(e,s,"");
+      speak(s);
+      picked.push({e,s}); if(picked.length>6)picked.shift();
+      renderChips();
+    };
+    g.appendChild(b);
+  });
+}
+function renderChips(){
+  $("chips").innerHTML=picked.map(p=>`<span class="chip">${p.e}</span>`).join("")||'<span class="hint">えを ならべて よめるよ</span>';
+}
+$("readAll").onclick=()=>{
+  if(!picked.length){show("👆","えを えらんでね","");return}
+  const txt=picked.map(p=>p.s).join("。");
+  show(picked.map(p=>p.e).join(""),picked.map(p=>p.s).join("、"),"");
+  speak(txt);
+};
+$("clearAll").onclick=()=>{picked=[];renderChips();if("speechSynthesis" in window)speechSynthesis.cancel();show("👆","えを おしてね","こえが でるよ")};
+$("freeGo").onclick=()=>{
+  const v=$("free").value.trim(); if(!v)return;
+  show("💬",v,""); speak(v);
+};
+$("free").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("freeGo").click()}});
+document.querySelectorAll("#speed button").forEach(b=>{
+  b.onclick=()=>{
+    rate=parseFloat(b.dataset.r);
+    document.querySelectorAll("#speed button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    speak("こんにちは");
+  };
+});
+renderTabs(); renderGrid(); renderChips();
+</script>
+</body>
+</html>
