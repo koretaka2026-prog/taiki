@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background:var(--stage);color:var(--stage-ink);border-radius:24px;
 }
 .gear{position:absolute;top:8px;right:8px}
+.stage{cursor:pointer}
 .stage .big{flex:none;min-width:64px;font-size:60px;line-height:1;text-align:center}
 .stage .big.small{max-width:110px;font-size:30px;word-break:break-all}
 .stage .say{
@@ -64,6 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ========== カード ========== */
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid.scroll{overflow-y:auto;align-content:start;-webkit-overflow-scrolling:touch}
 .card{
   position:relative;min-height:0;padding:2px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -100,12 +102,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wbtn{display:flex;gap:8px}
 .wbtn .big{flex:1;height:64px;font-size:24px;border-radius:20px}
 .wbtn .icon{width:64px;height:64px;border-radius:20px}
+.whead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wlab{font-size:15px;opacity:.8}
+.wedit{height:36px;padding:0 12px;font-size:15px;font-weight:900;background:var(--panel);border:3px solid var(--line);border-radius:12px}
+.wbtn .save{flex:1;height:64px;font-size:20px;border-radius:20px;background:var(--ink);color:var(--bg)}
+[hidden]{display:none!important}
 .wrecent{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.wrecent .item{display:flex;gap:4px;max-width:100%}
 .wrecent button{
   max-width:100%;padding:8px 12px;text-align:left;font-size:17px;font-weight:900;
   background:var(--panel);border:3px solid var(--line);border-radius:14px;
 }
+.wrecent .item.editing>button:first-child{border-color:var(--accent)}
+.wrecent .del{flex:none;padding:8px 10px;color:var(--danger)}
 
 /* ========== 下から出る画面（せってい・とうろく） ========== */
 .sheet{position:fixed;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
@@ -198,8 +207,10 @@ input[type=text],select{
 /* ==================== 設定値 ==================== */
 const STORAGE_KEY = "kimochi2";   // ブラウザの中の ほぞん先
 const COLUMNS = 3;                // カードの列数
-const MAX_MINE = 10;              // 「じぶん」に とうろくできる数
-const MAX_RECENT = 8;             // 「かく」で おぼえておく数
+const MAX_MINE = 100;             // 「じぶん」に とうろくできる数
+const ROWS_ON_SCREEN = 4;         // 1画面に ならぶカードの行数（これを こえると スクロール）
+const GRID_GAP = 8;               // カードの すきま(px)
+const MAX_RECENT = 500;           // 「かく」で おぼえておく数
 const LONG_PRESS_MS = 600;        // ながおしの時間
 const GREETING = "こんにちは";     // こえの ためし聞き
 const IDLE = { icon: "👆", text: "えを おしてね" };
@@ -328,18 +339,26 @@ function renderTabs() {
   }));
 }
 
-function selectTab(i) {
+function selectTab(i, dir = 0) {   // dir: 1=みぎから / -1=ひだりから スライド
   state.tab = i;
   state.editMode = false;
   save();
   renderTabs();
   renderGrid();
+  const grid = $("grid");
+  if (dir && grid.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    grid.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
+  }
 }
 
 function renderGrid() {
   const grid = $("grid"), tab = TABS[state.tab];
+  const keepScroll = grid.dataset.tab === String(state.tab) ? grid.scrollTop : 0;   // おなじタブなら いちを おぼえておく
+  grid.dataset.tab = state.tab;
   grid.textContent = "";
+  grid.className = "grid";
   grid.style.gridTemplateColumns = "";
+  grid.style.gridAutoRows = "";
 
   if (tab.kind === "write") {
     grid.style.gridTemplateRows = "1fr";
@@ -352,20 +371,30 @@ function renderGrid() {
   if (isMine && !cards.length) state.editMode = false;
   const canAdd = isMine && cards.length < MAX_MINE;
   const canEdit = isMine && cards.length > 0;
-
   const cells = cards.length + (canAdd ? 1 : 0) + (canEdit ? 1 : 0);
-  grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(cells / COLUMNS))},1fr)`;
 
-  cards.forEach((card, i) => grid.append(buildCard(tab, card, i)));
+  if (cells > COLUMNS * ROWS_ON_SCREEN) {
+    // 1画面に おさまらない → たてに スクロール（つぎの行が ちょっと見える）
+    const rowHeight = Math.floor((grid.clientHeight + GRID_GAP) / (ROWS_ON_SCREEN + 0.4) - GRID_GAP);
+    grid.classList.add("scroll");
+    grid.style.gridTemplateRows = "none";
+    grid.style.gridAutoRows = `${rowHeight}px`;
+  } else {
+    grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(cells / COLUMNS))},1fr)`;
+  }
+
+  // 「ふやす」「なおす」は いちばん はじめに おく（カードが ふえても すぐ おせる）
   if (canAdd) grid.append(buildActionCard("➕", "ふやす", "ことばを ふやす", () => openForm(-1)));
   if (canEdit) {
     const on = state.editMode;
     grid.append(buildActionCard(on ? "✅" : "✏️", on ? "おわり" : "なおす",
       on ? "なおすのを おわる" : "ことばを なおす・けす", toggleEditMode));
   }
+  cards.forEach((card, i) => grid.append(buildCard(tab, card, i)));
   if (isMine && !cards.length) {
     grid.append(el("div", { className: "empty2", textContent: "「ふやす」を おして、じぶんの ことばを とうろくしてね。" }));
   }
+  grid.scrollTop = keepScroll;
 }
 
 function cardFace(icon, label) {
@@ -421,27 +450,76 @@ function buildWritePanel() {
   box.innerHTML =
     '<textarea maxlength="200" rows="3" enterkeyhint="send" placeholder="ここに かいて「よむ」を おしてね" aria-label="はなしたいこと"></textarea>' +
     '<div class="wbtn"><button class="act icon" data-role="clear" aria-label="もじを けす">🗑️</button>' +
+    '<button class="act save" data-role="save" hidden>💾 ほぞん</button>' +
     '<button class="act read big" data-role="read">🔊 よむ</button></div>' +
-    '<div class="wlab">さいきん よんだ ことば</div><div class="wrecent"></div>';
-  const input = box.querySelector("textarea");
-  const list = box.querySelector(".wrecent");
+    '<div class="whead"><span class="wlab"></span><button class="wedit" data-role="edit"></button></div>' +
+    '<div class="wrecent"></div>';
+  const q = sel => box.querySelector(sel);
+  const input = q("textarea"), list = q(".wrecent"), label = q(".wlab");
+  const saveBtn = q('[data-role="save"]'), editBtn = q('[data-role="edit"]');
+  let editing = false;   // 「なおす」モード
+  let target = -1;       // なおしている 履歴の ばんごう
+
+  function stopEditingItem() { target = -1; saveBtn.hidden = true; }
 
   function renderRecent() {
+    label.textContent = `よんだ ことば（${state.recent.length}）`;
+    editBtn.hidden = !state.recent.length;
+    editBtn.textContent = editing ? "✅ おわり" : "✏️ なおす";
     if (!state.recent.length) { fill(list, el("span", { className: "empty", textContent: "まだ ないよ" })); return; }
-    fill(list, ...state.recent.map(text =>
-      el("button", { textContent: text, onclick: () => { input.value = text; announce(text); } })));
+    fill(list, ...state.recent.map((text, i) => {
+      const row = el("div", { className: "item" + (i === target ? " editing" : "") });
+      row.append(el("button", { textContent: text, onclick: () => onItem(i) }));
+      if (editing) {
+        const del = el("button", { className: "del", textContent: "🗑️", onclick: () => removeItem(i) });
+        del.setAttribute("aria-label", "けす");
+        row.append(del);
+      }
+      return row;
+    }));
   }
+
+  function onItem(i) {
+    const text = state.recent[i];
+    input.value = text;
+    if (editing) { target = i; saveBtn.hidden = false; input.focus(); renderRecent(); }   // なおす: 入力らんに もどす
+    else announce(text);                                                                     // ふつう: よむ
+  }
+
+  function removeItem(i) {
+    state.recent.splice(i, 1);
+    if (target === i) stopEditingItem();
+    else if (target > i) target--;
+    save();
+    renderRecent();
+  }
+
+  function saveItem() {
+    const text = input.value.trim();
+    if (target < 0 || !text) { input.focus(); return; }
+    state.recent[target] = text;
+    const keep = target;
+    state.recent = state.recent.filter((x, j) => j === keep || x !== text);   // おなじ ことばは 1つに
+    stopEditingItem();
+    input.value = "";
+    save();
+    renderRecent();
+  }
+
   function readInput() {
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     announce(text);
     state.recent = [text, ...state.recent.filter(x => x !== text)].slice(0, MAX_RECENT);
+    stopEditingItem();
     save();
     renderRecent();
   }
 
-  box.querySelector('[data-role="read"]').onclick = readInput;
-  box.querySelector('[data-role="clear"]').onclick = () => { input.value = ""; input.focus(); };
+  q('[data-role="read"]').onclick = readInput;
+  saveBtn.onclick = saveItem;
+  editBtn.onclick = () => { editing = !editing; if (!editing) stopEditingItem(); renderRecent(); };
+  q('[data-role="clear"]').onclick = () => { input.value = ""; if (target >= 0) { stopEditingItem(); renderRecent(); } input.focus(); };
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); readInput(); } });
   renderRecent();
   return box;
@@ -522,6 +600,12 @@ function bindSegment(id, key) {
 }
 
 function initSettings() {
+  $("stage").addEventListener("click", e => {       // ひょうじエリアを おすと もういちど よむ
+    if (e.target.closest("#openSet")) return;
+    const icon = $("big").textContent, text = $("say").textContent;
+    show(icon, text);
+    speak(text);
+  });
   $("openSet").onclick = () => openSheet("sheet");
   $("closeSet").onclick = () => closeSheet("sheet");
   ["sheet", "sheet2"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeSheet(id); }));
@@ -531,12 +615,38 @@ function initSettings() {
   bindSegment("speed", "rate");
 }
 
+/* ==================== よこに フリックして タブを かえる ==================== */
+const SWIPE_MIN_PX = 50;
+function enableSwipe() {
+  const app = $("app");
+  let start = null, swipedAt = 0;
+  app.addEventListener("touchstart", e => {
+    const skip = e.target.closest("textarea,.wrecent");   // 文字を うつところは フリックしない
+    start = e.touches.length === 1 && !skip ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  app.addEventListener("touchend", e => {
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x, dy = t.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const dir = dx < 0 ? 1 : -1;                  // ひだりへ フリック → つぎの タブ
+    const next = state.tab + dir;
+    if (next < 0 || next >= TABS.length) return;
+    swipedAt = Date.now();
+    selectTab(next, dir);
+  }, { passive: true });
+  app.addEventListener("click", e => {            // フリックの あとの まちがいタップを むしする
+    if (Date.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
+
 /* ==================== iPhone: 拡大・スクロールを止める ==================== */
 function blockZoomAndScroll() {
   ["gesturestart", "gesturechange", "gestureend"].forEach(n => document.addEventListener(n, e => e.preventDefault()));
   document.addEventListener("dblclick", e => e.preventDefault());
   document.addEventListener("touchmove", e => {
-    if (!e.target.closest(".panel,textarea,.wrecent")) e.preventDefault();   // ここだけは スクロールできる
+    if (!e.target.closest(".panel,textarea,.wrecent,.scroll")) e.preventDefault();   // ここだけは スクロールできる
   }, { passive: false });
 }
 
@@ -546,6 +656,8 @@ if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged
 initForm();
 initSettings();
 blockZoomAndScroll();
+enableSwipe();
+window.addEventListener("resize", () => { if ($("grid").classList.contains("scroll")) renderGrid(); });
 renderTabs();
 renderGrid();
 </script>
