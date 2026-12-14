@@ -3,58 +3,75 @@
 <head>
 <meta charset="utf-8">
 <title>きもちボード</title>
-<meta name="claude:search" content="絵カードをタップすると気持ちや「ほしい」ことを声に出して伝えてくれる、ひらがなの大きなボタンのコミュニケーションアプリです。iPhoneの1画面におさまり、スクロール不要です。声の高さや速さを変えられます。自分の言葉を絵と一緒に登録して保存できます。AAC（拡大代替コミュニケーション）のトークボードに似ています。">
+<meta name="claude:search" content="絵カードをタップすると気持ちや「ほしい」ことを声に出して伝えてくれる、ひらがなの大きなボタンのコミュニケーションアプリです。iPhoneの1画面におさまり、スクロール不要です。声の高さや速さを変えられます。自分の言葉を絵と一緒に登録して保存できます。背景はWebGL（Three.js）で動く、オーロラのような光と浮かぶ立体の演出です。AAC（拡大代替コミュニケーション）のトークボードに似ています。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<!-- 見た目の演出用（jsDelivr: GSAP / confetti / Three.js）。よみこめなくても アプリは ふつうに つかえます -->
+<script async src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <style>
 /* ========== 色（ライト / ダーク） ========== */
 :root{
-  --bg:#eaf6ff; --ink:#173047; --panel:#ffffff; --line:#bfdcf2; --stage:#173047; --stage-ink:#ffffff;
-  --c1:#ffd9e0; --c2:#ffe9b3; --c3:#d3f0d0; --c4:#d9dcff; --c5:#ffd9bd;
-  --accent:#ff6b4a; --accent-ink:#ffffff; --danger:#c0262d;
+  --bg:#e6f3ff; --bg-a:rgba(255,255,255,.9); --bg-b:rgba(120,190,255,.45);
+  --ink:#173047; --panel:#ffffff; --line:#bfdcf2;
+  --stage:rgba(23,48,71,.80); --stage2:rgba(44,95,143,.68); --stage-ink:#ffffff;
+  --c1:rgba(255,196,210,.88); --c2:rgba(255,226,143,.88); --c3:rgba(191,234,182,.88); --c4:rgba(205,209,255,.88); --c5:rgba(255,202,166,.88);
+  --gloss:rgba(255,255,255,.65); --shade:rgba(23,48,71,.28);
+  --sel1:#2f5fe0; --sel2:#7a43f0;
+  --accent:#ef5530; --accent2:#ff8a3d; --accent-ink:#ffffff; --danger:#c0262d;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0f1c2a; --ink:#eaf4ff; --panel:#18293a; --line:#2d4660; --stage:#eaf4ff; --stage-ink:#0f1c2a;
-    --c1:#5a2c37; --c2:#5a4a1d; --c3:#2a4a2c; --c4:#33366b; --c5:#5a3820;
+    --bg:#0b1524; --bg-a:rgba(70,110,255,.28); --bg-b:rgba(255,107,74,.16);
+    --ink:#eaf4ff; --panel:#16273a; --line:#2d4660;
+    --stage:rgba(255,255,255,.16); --stage2:rgba(255,255,255,.07); --stage-ink:#eaf4ff;
+    --c1:rgba(116,48,74,.88); --c2:rgba(116,89,31,.88); --c3:rgba(45,97,64,.88); --c4:rgba(63,68,145,.88); --c5:rgba(116,67,42,.88);
+    --gloss:rgba(255,255,255,.2); --shade:rgba(0,0,0,.5);
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0f1c2a; --ink:#eaf4ff; --panel:#18293a; --line:#2d4660; --stage:#eaf4ff; --stage-ink:#0f1c2a;
-  --c1:#5a2c37; --c2:#5a4a1d; --c3:#2a4a2c; --c4:#33366b; --c5:#5a3820;
+  --bg:#0b1524; --bg-a:rgba(70,110,255,.28); --bg-b:rgba(255,107,74,.16);
+  --ink:#eaf4ff; --panel:#16273a; --line:#2d4660;
+  --stage:rgba(255,255,255,.16); --stage2:rgba(255,255,255,.07); --stage-ink:#eaf4ff;
+  --c1:rgba(116,48,74,.88); --c2:rgba(116,89,31,.88); --c3:rgba(45,97,64,.88); --c4:rgba(63,68,145,.88); --c5:rgba(116,67,42,.88);
+  --gloss:rgba(255,255,255,.2); --shade:rgba(0,0,0,.5);
 }
 
 /* ========== 土台（1画面・拡大しない） ========== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{
-  background:var(--bg);color:var(--ink);font-weight:700;
+  background:radial-gradient(120% 55% at 10% -5%,var(--bg-a),transparent 60%),radial-gradient(100% 50% at 100% 105%,var(--bg-b),transparent 60%),var(--bg);
+  color:var(--ink);font-weight:700;
   font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;
 }
-#app{height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 10px;max-width:640px;margin:0 auto}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 10px;max-width:640px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
 
 /* ========== 共通ボタン ========== */
 .act{flex:none;height:48px;padding:0 12px;border-radius:16px;font-size:18px;font-weight:900}
-.read{background:var(--accent);color:var(--accent-ink)}
+.read{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 4px 0 var(--shade)}
 .icon{width:48px;padding:0;font-size:22px;background:var(--bg);border:3px solid var(--line)}
 
 /* ========== 表示エリア ========== */
 .stage{
   position:relative;flex:none;height:104px;padding:8px 60px 8px 14px;
   display:flex;align-items:center;gap:12px;
-  background:var(--stage);color:var(--stage-ink);border-radius:24px;
+  background:linear-gradient(135deg,var(--stage),var(--stage2));color:var(--stage-ink);border-radius:26px;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),0 12px 26px -12px var(--shade);
 }
 .gear{position:absolute;top:8px;right:8px}
 .stage{cursor:pointer}
-.stage .big{flex:none;min-width:64px;font-size:60px;line-height:1;text-align:center}
+.stage .big{flex:none;min-width:64px;font-size:60px;line-height:1;text-align:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
 .stage .big.small{max-width:110px;font-size:30px;word-break:break-all}
 .stage .say{
   font-size:clamp(20px,6vw,28px);font-weight:900;line-height:1.25;overflow:hidden;
@@ -69,12 +86,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .card{
   position:relative;min-height:0;padding:2px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  border-radius:22px;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .08s;
+  border-radius:26px;overflow:hidden;
+  background-image:linear-gradient(155deg,var(--gloss),rgba(255,255,255,0) 58%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 5px 0 var(--shade),0 12px 16px -10px var(--shade);
+  transition:box-shadow .08s;
 }
-.card:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
-.card .e{font-size:min(11.5vw,6.8vh);line-height:1.1}
+.card:active{transform:translateY(4px) scale(.98);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 1px 0 var(--shade)}
+.card .e{font-size:min(11.5vw,6.8vh);line-height:1.1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.22))}
 .card .t{font-size:min(4vw,2.3vh);font-weight:900;text-align:center;line-height:1.15}
-.card.plus{background:transparent;border:3px dashed var(--line);box-shadow:none}
+.card.plus{background:transparent;background-image:none;border:3px dashed var(--line);box-shadow:none}
 .badge{
   position:absolute;top:4px;right:6px;width:28px;height:28px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--panel);
@@ -86,11 +106,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tabs{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
 .tab{
   height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  border-radius:18px;background:var(--panel);border:3px solid var(--line);
+  border-radius:20px;background:var(--panel);border:3px solid var(--line);box-shadow:0 4px 0 var(--shade);
   font-size:clamp(12px,3.3vw,16px);font-weight:900;line-height:1.1;
+  transition:transform .15s,box-shadow .15s;
 }
-.tab span{font-size:22px;line-height:1.1}
-.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab span{font-size:22px;line-height:1.1;transition:transform .2s}
+.tab[aria-selected="true"]{
+  background:linear-gradient(135deg,var(--sel1),var(--sel2));color:#fff;border-color:transparent;
+  transform:translateY(-3px);box-shadow:0 9px 16px -6px var(--sel2);
+}
+.tab[aria-selected="true"] span{transform:scale(1.18)}
 
 /* ========== 「かく」タブ ========== */
 .wbox{grid-column:1/-1;grid-row:1/-1;display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -117,7 +142,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wrecent .del{flex:none;padding:8px 10px;color:var(--danger)}
 
 /* ========== 下から出る画面（せってい・とうろく） ========== */
-.sheet{position:fixed;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.sheet{position:fixed;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .sheet.open{display:flex}
 .panel{
   width:100%;max-width:640px;max-height:90%;overflow:auto;
@@ -150,6 +175,52 @@ input[type=text],select{
 /* ========== 画面が低い機種 / 動きを減らす設定 ========== */
 @media (max-height:640px){.stage{height:84px}.stage .big{font-size:46px}}
 @media (prefers-reduced-motion:reduce){.stage.pop .big{animation:none}.card{transition:none}}
+
+/* VIVANT-inspired: field command terminal, sand and signal red */
+:root{
+  --bg:#101311; --bg-a:rgba(188,145,74,.16); --bg-b:rgba(142,35,27,.22);
+  --ink:#eee7d4; --panel:#1b201c; --line:#555448;
+  --stage:rgba(19,24,21,.96); --stage2:rgba(51,57,47,.92); --stage-ink:#f4edda;
+  --c1:rgba(79,55,51,.96); --c2:rgba(83,68,39,.96); --c3:rgba(49,73,54,.96); --c4:rgba(49,62,70,.96); --c5:rgba(76,54,38,.96);
+  --gloss:rgba(255,239,202,.1); --shade:rgba(0,0,0,.65);
+  --sel1:#a52b24; --sel2:#d04a32;
+  --accent:#c13a2b; --accent2:#e27a39; --accent-ink:#fff7e9; --danger:#ff7865;
+}
+body{background:radial-gradient(ellipse at 50% 0%,rgba(133,103,59,.22),transparent 58%),linear-gradient(160deg,#161916,#0d100f 70%);font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif;letter-spacing:.025em}
+#app{gap:9px;padding:10px 11px;max-width:680px}
+.stage{border:1px solid rgba(211,186,129,.28);border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.4);}
+.stage:before{content:"TACTICAL COMMS  /  07";position:absolute;top:7px;left:14px;font:700 9px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#c7a66b;opacity:.82}
+.stage .big{margin-top:14px}
+.stage .say{margin-top:13px;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.gear{border-radius:4px;background:#222720;border:1px solid #68634e;color:#e4d7b7;box-shadow:none}
+.grid{gap:8px}
+.card{border-radius:5px;border:1px solid rgba(218,194,146,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025),0 4px 0 rgba(0,0,0,.55),0 10px 18px rgba(0,0,0,.25);background-image:linear-gradient(145deg,rgba(255,240,209,.10),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--c1),#292a24 92%)}
+.card:nth-child(3n+2){background-image:linear-gradient(145deg,rgba(255,240,209,.10),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--c2),#292a24 92%)}
+.card:nth-child(3n){background-image:linear-gradient(145deg,rgba(255,240,209,.10),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--c3),#292a24 92%)}
+.card .e{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.card .t{text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.card.plus{background:transparent;border:1px dashed #93825c;box-shadow:none}
+.tabs{gap:5px}
+.tab{height:58px;border-radius:4px;background:#1d221e;border:1px solid #555448;color:#d7d0bd;box-shadow:0 3px 0 rgba(0,0,0,.6);font-family:inherit}
+.tab span{filter:grayscale(.25)}
+.tab[aria-selected="true"]{background:linear-gradient(145deg,#a83228,#691d1b);border-color:#d36b4d;box-shadow:0 0 16px rgba(190,54,38,.24);transform:translateY(-2px)}
+.act,.wbtn .save,.close{border-radius:4px;letter-spacing:.06em}
+.read{background:linear-gradient(135deg,#ae3028,#d44f32);box-shadow:0 4px 0 #54201c}
+.icon{background:#20251f;border:1px solid #625e4b;color:#eee4ca}
+.panel{background:#171b18;border:1px solid #5a5546;color:var(--ink)}
+.panel h2,.panel h3{color:#d2b77c;letter-spacing:.04em}
+input[type=text],select,.wbox textarea{background:#101411;border-color:#5a5546;color:#f0eadb;border-radius:4px}
+.seg button,.btns button,.wrecent button{background:#20251f;border-color:#5a5546;color:#eee7d4;border-radius:4px}
+.seg button[aria-pressed="true"]{background:#a52b24;border-color:#c9553c;color:#fff}
+.btns .ok{background:#a52b24;border-color:#c9553c}
+.wedit{background:#20251f;border-color:#5a5546;border-radius:4px;color:#eee7d4}
+.wrecent .item.editing>button:first-child{border-color:#df7056}
+@media(max-height:640px){.stage:before{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* Hand drawn inline illustrations replace the main pictograms on cards */
+.card .e.illustration{width:min(28vw,118px);height:min(23vh,94px);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.card .illustration svg{width:100%;height:100%;overflow:visible}
+@media(max-height:640px){.card .e.illustration{height:min(19vh,74px);width:min(26vw,100px)}}
 </style>
 </head>
 <body>
@@ -177,6 +248,15 @@ input[type=text],select{
     <div class="row seg" id="speed">
       <button data-v="0.8">ゆっくり</button><button data-v="1">ふつう</button><button data-v="1.2">はやい</button>
     </div>
+    <h3>✨ きらきら</h3>
+    <div class="row seg" id="sparkle">
+      <button data-v="1">あり</button><button data-v="0">なし</button>
+    </div>
+    <h3>🌌 うしろの えんしゅつ</h3>
+    <div class="row seg" id="fxToggle">
+      <button data-v="1">あり</button><button data-v="0">なし</button>
+    </div>
+    <p class="note">「なし」にすると、でんちが ながもちするよ。</p>
     <p class="note">「じぶん」の タブで ＋を おすと、ことばを ふやせるよ。「なおす」を おすと、カードを なおしたり けしたり できるよ。</p>
     <p class="note" id="note"></p>
     <p class="note" id="saveNote"></p>
@@ -212,6 +292,7 @@ const ROWS_ON_SCREEN = 4;         // 1画面に ならぶカードの行数（�
 const GRID_GAP = 8;               // カードの すきま(px)
 const MAX_RECENT = 500;           // 「かく」で おぼえておく数
 const LONG_PRESS_MS = 600;        // ながおしの時間
+const SPARKLE_COLORS = ["#ff6b4a","#ffd166","#06d6a0","#4cc9f0","#b388ff","#ff8fab"];
 const GREETING = "こんにちは";     // こえの ためし聞き
 const IDLE = { icon: "👆", text: "えを おしてね" };
 const PREFERRED_VOICES = ["kyoko", "o-ren", "haruka", "ayumi", "nanami", "sayaka", "google"]; // 女性の声を優先
@@ -248,7 +329,7 @@ const TABS = [
 /* ==================== 状態と ほぞん ==================== */
 const state = {
   tab: 0, editMode: false,
-  voiceName: "", rate: 1, pitch: 1.3,
+  voiceName: "", rate: 1, pitch: 1.3, sparkle: 1, fx: 1,   // sparkle / fx: 1=あり / 0=なし
   mine: [],     // [{e:絵, l:なまえ, s:読む言葉}]
   recent: []    // 「かく」で よんだ ことば
 };
@@ -264,6 +345,8 @@ function load() {
     if (s.rate) state.rate = s.rate;
     if (s.pitch) state.pitch = s.pitch;
     if (s.voice) state.voiceName = s.voice;
+    if (s.sparkle === 0 || s.sparkle === 1) state.sparkle = s.sparkle;
+    if (s.fx === 0 || s.fx === 1) state.fx = s.fx;
     if (Array.isArray(s.mine)) state.mine = s.mine.filter(m => m && m.l);
     if (Array.isArray(s.recent)) state.recent = s.recent.filter(x => typeof x === "string").slice(0, MAX_RECENT);
     if (Number.isInteger(s.tab) && s.tab >= 0 && s.tab < TABS.length) state.tab = s.tab;
@@ -273,7 +356,7 @@ function load() {
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      rate: state.rate, pitch: state.pitch, voice: state.voiceName,
+      rate: state.rate, pitch: state.pitch, voice: state.voiceName, sparkle: state.sparkle, fx: state.fx,
       mine: state.mine, recent: state.recent, tab: state.tab
     }));
     $("saveNote").textContent = "";
@@ -316,15 +399,54 @@ function speak(text) {
 }
 
 /* ==================== 表示エリア ==================== */
+/* ---- えんしゅつ（GSAP と confetti が よみこめたときだけ。なくても ふつうに うごく） ---- */
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 演出で エラーが おきても、こえや がめんは かならず うごかす
+function safely(fn) { try { fn(); return true; } catch (e) { return false; } }
+
 function show(icon, text) {
-  const big = $("big");
+  const big = $("big"), say = $("say"), stage = $("stage");
   big.textContent = icon;
   big.classList.toggle("small", [...icon].length > 3);
-  $("say").textContent = text;
-  const stage = $("stage");
+  say.textContent = text;
+  if (window.gsap && !reduced() && safely(() => {   // ぽよんと はずむ
+    gsap.killTweensOf([big, say]);
+    gsap.fromTo(big, { scale: 0.4, rotation: -14 }, { scale: 1, rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.45)", clearProps: "transform" });
+    gsap.fromTo(say, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power2.out", clearProps: "transform,opacity" });
+  })) return;
   stage.classList.remove("pop");
-  void stage.offsetWidth;            // アニメーションを やりなおす
+  void stage.offsetWidth;                           // アニメーションを やりなおす
   stage.classList.add("pop");
+}
+
+function pulse(node) {
+  if (window.gsap && !reduced()) safely(() => gsap.fromTo(node, { scale: 0.88 }, { scale: 1, duration: 0.5, ease: "back.out(3)", clearProps: "transform" }));
+}
+
+function sparkle(node) {
+  if (!state.sparkle || !window.confetti || reduced()) return;
+  safely(() => {
+    const r = node.getBoundingClientRect();
+    confetti({
+      particleCount: 16, spread: 75, startVelocity: 22, gravity: 0.9, ticks: 70, scalar: 0.8,
+      origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight },
+      colors: SPARKLE_COLORS, disableForReducedMotion: true
+    });
+  });
+}
+
+function celebrate(node) { pulse(node); sparkle(node); }
+
+function animateGrid(grid, dir) {
+  const items = [...grid.children];
+  if (window.gsap && safely(() => {                 // カードが ぽんぽんと ならぶ
+    gsap.fromTo(items, { y: 18, x: dir * 30, opacity: 0, scale: 0.9 },
+      { y: 0, x: 0, opacity: 1, scale: 1, duration: 0.38, ease: "back.out(1.7)",
+        stagger: Math.min(0.03, 0.5 / items.length), clearProps: "transform,opacity" });
+  })) return;
+  if (dir && grid.animate) {
+    grid.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
+  }
 }
 function announce(text) { show("💬", text); speak(text); }
 
@@ -345,10 +467,8 @@ function selectTab(i, dir = 0) {   // dir: 1=みぎから / -1=ひだりから �
   save();
   renderTabs();
   renderGrid();
-  const grid = $("grid");
-  if (dir && grid.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    grid.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
-  }
+  fxSyncTint();
+  if (!reduced()) animateGrid($("grid"), dir);
 }
 
 function renderGrid() {
@@ -397,8 +517,46 @@ function renderGrid() {
   grid.scrollTop = keepScroll;
 }
 
+function itemIllustration(label) {
+  const drawings = [
+    [/おみず|のど/, '<path d="M20 5h23l-3 47H23z" fill="#d9edf0"/><path d="M22 32h19l-1 18H23z" fill="#75b9d0"/>'],
+    [/ごはん|たべ|おやつ/, '<path d="M8 30q3 23 23 23t23-23z" fill="#e8d5ae"/><path d="M13 27q4-14 18-14t18 14z" fill="#fff1cf"/>'],
+    [/トイレ/, '<path d="M17 8h25v20H17z" fill="#dce3df"/><path d="M15 29h30q-2 18-15 18T15 29z" fill="#f1eee3"/>'],
+    [/あそぶ/, '<circle cx="31" cy="20" r="12" fill="#c58e60"/><circle cx="19" cy="11" r="6" fill="#c58e60"/><circle cx="43" cy="11" r="6" fill="#c58e60"/><path d="M14 34q17-15 34 0v14q-17 13-34 0z" fill="#b67c54"/>'],
+    [/やす|ねむ|ベッド/, '<path d="M7 35h48v14H7z" fill="#d8c59a"/><path d="M8 30h16q7 0 7 7v4H8z" fill="#eee6d2"/><path d="M9 48v8m44-8v8" stroke="#514536" stroke-width="4"/>'],
+    [/おうち|かえ/, '<path d="M6 28L31 7l25 21v27H8z" fill="#d3bd91"/><path d="M3 29L31 5l28 24" fill="none" stroke="#594637" stroke-width="5"/><path d="M25 37h13v18H25z" fill="#8f6546"/>'],
+    [/てつだ|たすけて/, '<path d="M8 42l14-20q4-4 7 0l-8 13 13-22q4-4 7 0L33 33l11-16q5-3 7 2L40 39l7-8q5-2 6 3L39 53H20z" fill="#e4bd91"/>'],
+    [/もっと|プラス/, '<circle cx="31" cy="31" r="24" fill="#e5c46f"/><path d="M31 17v28M17 31h28" stroke="#fff7df" stroke-width="6"/>'],
+    [/おわり|おしまい/, '<path d="M18 52V24q0-6 5-6t5 6v11-22q0-6 6-6t6 6v22-16q0-6 6-6t6 6v18q-1 16-15 20z" fill="#e6bc91"/>'],
+    [/ほん|よみ/, '<path d="M7 12q14-5 24 3v38q-10-8-24-3z" fill="#b86d4e"/><path d="M55 12q-14-5-24 3v38q10-8 24-3z" fill="#e7d7b4"/><path d="M13 22h12m-12 6h12m16-6h9m-9 6h9" stroke="#8e7758" stroke-width="2"/>'],
+    [/おんがく|うた/, '<path d="M35 8v35q-4 7-13 4-8-4 1-10 4-2 8 0V15l21-5v28q-4 7-13 4-8-4 1-10 4-2 8 0V17z" fill="#bd7954"/>'],
+    [/ぎゅっ|だっこ/, '<circle cx="20" cy="18" r="10" fill="#e7bc91"/><circle cx="42" cy="18" r="10" fill="#d99f7b"/><path d="M6 53q0-23 14-23t14 23m-4 0q0-23 14-23t14 23" fill="#d6b77d"/><path d="M22 37l9 8 9-8" fill="none" stroke="#bd5546" stroke-width="3"/>'],
+    [/あたま|はな|みみ|かゆ|おなか|きもちわるい|あつ|さむ|はが/, '<circle cx="31" cy="29" r="22" fill="#e7b98c"/><path d="M22 26h2m15 0h2m-17 15q7-6 14 0" stroke="#594638" stroke-width="3"/><path d="M31 4v-5m-4 0h8" stroke="#bd5546" stroke-width="3"/>'],
+    [/はい|いいよ|ありがとう/, '<circle cx="31" cy="31" r="24" fill="#668367"/><path d="M17 31l9 9 20-21" fill="none" stroke="#f7f0dc" stroke-width="6"/>'],
+    [/いいえ|ちが/, '<circle cx="31" cy="31" r="24" fill="#a75a4b"/><path d="M21 21l20 20m0-20L21 41" stroke="#fff0dc" stroke-width="6"/>'],
+    [/わからない|なに/, '<circle cx="31" cy="31" r="24" fill="#d7b96e"/><path d="M23 23q1-10 10-10 12 1 10 11-1 6-11 10v5m0 7v1" fill="none" stroke="#fff8e9" stroke-width="5"/>'],
+    [/まって/, '<path d="M17 8h28M17 54h28M20 10q0 12 11 20Q20 39 20 52m22-42q0 12-11 20 11 9 11 22" fill="#e4d1a8"/>'],
+    [/おはよう|あさ/, '<circle cx="31" cy="32" r="15" fill="#e7bc66"/><path d="M31 3v9m0 40v8M3 32h10m36 0h10M11 12l7 7m26 26 7 7m0-40-7 7M18 45l-7 7" stroke="#e7bc66" stroke-width="4"/>'],
+    [/さようなら|ばいばい/, '<path d="M19 53V25q0-5 5-5t5 5v10-20q0-5 5-5t5 5v20-14q0-5 5-5t5 5v21q0 12-13 12z" fill="#e7bc91"/>'],
+    [/きいて|へんじ/, '<path d="M7 22h24l22-13v44L31 40H7z" fill="#c99656"/><path d="M18 40l8 15h9l-7-18" fill="#e7bc91"/>']
+  ];
+  const found = drawings.find(([pattern]) => pattern.test(label));
+  return found ? '<g transform="translate(2 38) scale(.62)" stroke="#4c4032" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' + found[1] + '</g>' : '';
+}
 function cardFace(icon, label) {
-  return [el("span", { className: "e", textContent: icon }), el("span", { className: "t", textContent: label })];
+  const art = el("span", { className: "e illustration" });
+  const sad = /かなしい|いや|こわい|しんぱい|いたい|きもちわるい|ごめん|わからない/.test(label);
+  const happy = /うれしい|たのしい|だいすき|ありがとう|やった|いいよ|おはよう/.test(label);
+  const sleepy = /ねむい|やすむ|つかれ/.test(label);
+  const brows = sad ? '<path d="M55 59l12 4m26-4-12 4"/>' : '<path d="M55 59l12-2m26 2-12-2"/>';
+  const eyes = sleepy ? '<path d="M57 68q4 4 8 0m30 0q4 4 8 0"/>' : '<ellipse cx="61" cy="69" rx="5" ry="7" fill="#fff8e9" stroke="none"/><ellipse cx="99" cy="69" rx="5" ry="7" fill="#fff8e9" stroke="none"/><circle cx="62" cy="70" r="2.5" fill="#302720" stroke="none"/><circle cx="98" cy="70" r="2.5" fill="#302720" stroke="none"/>';
+  const mouth = sad ? '<path d="M70 94q10-12 20 0"/>' : happy ? '<path d="M68 87q12 19 24 0"/>' : '<path d="M71 92q9-5 18 0"/>';
+  const face = '<g fill="none" stroke="#382c24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' + brows + eyes + mouth + '</g>';
+  const prop = itemIllustration(label);
+  const accent = sad ? "#6f8ca0" : happy ? "#d79b55" : "#73806a";
+  const sparkle = happy ? '<path d="M25 37v14m-7-7h14M133 45v12m-6-6h12" stroke="#f2cc73" stroke-width="3" stroke-linecap="round"/>' : "";
+  art.innerHTML = `<svg viewBox="0 0 160 136" role="img" aria-label="${label}を表すイラスト" xmlns="http://www.w3.org/2000/svg"><ellipse cx="80" cy="126" rx="43" ry="6" fill="#080b09" opacity=".25"/><circle cx="80" cy="69" r="59" fill="${accent}" opacity=".23"/>${sparkle}${prop}<path d="M31 128q1-39 31-43h36q30 5 31 43" fill="#d3c19b" stroke="#352f27" stroke-width="4" stroke-linejoin="round"/><path d="M43 94q-4 7 2 13l35 24h10l-8-11-30-24z" fill="#b56a3d" stroke="#624334" stroke-width="2"/><path d="M116 94q4 7-2 13l-35 24H69l8-11 30-24z" fill="#b56a3d" stroke="#624334" stroke-width="2"/><path d="M66 85l14 14 14-14" fill="#eee5d2" stroke="#b56a3d" stroke-width="2"/><path d="M45 119h70v7H45z" fill="#d07a3f" stroke="#624334" stroke-width="2"/><path d="M75 119h10v7H75z" fill="#e9c77b" stroke="#624334" stroke-width="1.5"/><path d="M64 105l3 2m26 0 3-2" stroke="#f2d5a1" stroke-width="2" stroke-linecap="round"/><path d="M47 48q1-28 33-29 33 1 34 32v28q-3 28-34 29-31-2-33-29z" fill="#e7b98c" stroke="#382c24" stroke-width="4"/><path d="M46 55q-5-34 23-40 30-8 44 17l-2 25-11-16-12-11q-13 15-40 16z" fill="#292823" stroke="#26211e" stroke-width="4" stroke-linejoin="round"/><path d="M106 27q10-8 16-1 5 6-1 12-6 6-13 2" fill="#292823" stroke="#26211e" stroke-width="3"/><path d="M112 37l6 2" stroke="#b56a3d" stroke-width="3"/><path d="M58 28q15-13 32-9m-28 15q14-11 27-10" fill="none" stroke="#62534a" stroke-width="2" stroke-linecap="round"/>${face}<path d="M60 78q5 3 9 0m22 0q5 3 9 0" stroke="#c8796c" stroke-width="3" stroke-linecap="round"/><path d="M70 112l10 8 10-8" fill="none" stroke="#d6c7a6" stroke-width="3"/><rect x="119" y="83" width="20" height="37" rx="5" fill="#262d2b" stroke="#e8ddc2" stroke-width="2.5"/><rect x="123" y="88" width="12" height="22" rx="2" fill="#9eb6a2"/><path d="M139 94q7 4 1 9m4-14q12 8 2 19" fill="none" stroke="#e1c988" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  return [art, el("span", { className: "t", textContent: label })];
 }
 
 function buildCard(tab, [icon, label, say], index) {
@@ -406,7 +564,7 @@ function buildCard(tab, [icon, label, say], index) {
   b.style.background = `var(${tab.color})`;
   b.setAttribute("aria-label", label);
   b.append(...cardFace(icon, label));
-  const speakCard = () => { show(icon, say); speak(say); };
+  const speakCard = () => { show(icon, say); speak(say); celebrate(b); };
 
   if (tab.kind !== "mine") {
     b.onclick = speakCard;
@@ -510,6 +668,7 @@ function buildWritePanel() {
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     announce(text);
+    celebrate(q('[data-role="read"]'));
     state.recent = [text, ...state.recent.filter(x => x !== text)].slice(0, MAX_RECENT);
     stopEditingItem();
     save();
@@ -592,10 +751,10 @@ function initForm() {
 const openSheet = id => $(id).classList.add("open");
 const closeSheet = id => $(id).classList.remove("open");
 
-function bindSegment(id, key) {
+function bindSegment(id, key, feedback = () => speak(GREETING)) {
   const buttons = [...document.querySelectorAll(`#${id} button`)];
   const sync = () => buttons.forEach(b => b.setAttribute("aria-pressed", parseFloat(b.dataset.v) === state[key]));
-  buttons.forEach(b => b.onclick = () => { state[key] = parseFloat(b.dataset.v); save(); sync(); speak(GREETING); });
+  buttons.forEach(b => b.onclick = () => { state[key] = parseFloat(b.dataset.v); save(); sync(); feedback(); });
   sync();
 }
 
@@ -613,6 +772,8 @@ function initSettings() {
   $("voiceSel").onchange = e => { state.voiceName = e.target.value; save(); speak(GREETING); };
   bindSegment("pitch", "pitch");
   bindSegment("speed", "rate");
+  bindSegment("fxToggle", "fx", () => startFx());
+  bindSegment("sparkle", "sparkle", () => sparkle($("sparkle").querySelector('[aria-pressed="true"]')));
 }
 
 /* ==================== よこに フリックして タブを かえる ==================== */
@@ -641,6 +802,230 @@ function enableSwipe() {
   }, true);
 }
 
+/* ==================== うしろの えんしゅつ（Three.js / WebGL） ==================== */
+// オーロラのような やわらかい ひかり + ういている かたち + ちいさな つぶ。
+// Three.js が よみこめない / WebGLが つかえない / 「うごきを へらす」のときは ひょうじしません。
+const FX_TINTS = ["#ff7aa2", "#ffc94d", "#5ed17a", "#7c83ff", "#ff9a5a", "#9b6bff"];   // タブごとの いろ
+const FX_SCALE = 0.85;     // えの こまかさ（へらすと かるくなる）
+const FX_FRAME_MS = 33;    // 30fps
+const fx = { renderer: null, canvas: null, running: false, failed: false, raf: 0, last: 0, time: 0, kick: 0 };
+
+const FX_BG_VERT = `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+const FX_BG_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform float uTime, uDark, uRippleOn;
+uniform vec2 uRes;
+uniform vec3 uTint, uRipple;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++){ v += a * noise(p); p *= 2.02; a *= 0.5; }
+  return v;
+}
+void main(){
+  float aspect = uRes.x / uRes.y;
+  vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) * 1.6;
+  float t = uTime * 0.06;
+  float n1 = fbm(p + vec2(t, -t * 0.7));
+  float n2 = fbm(p * 1.3 + vec2(-t * 0.8, t) + n1 * 1.5);
+  vec3 A = mix(vec3(0.80, 0.91, 1.00), vec3(0.03, 0.07, 0.15), uDark);
+  vec3 B = mix(vec3(0.93, 0.84, 1.00), vec3(0.10, 0.07, 0.28), uDark);
+  vec3 C = mix(vec3(1.00, 0.86, 0.90), vec3(0.02, 0.20, 0.26), uDark);
+  vec3 col = mix(A, B, smoothstep(0.2, 0.8, n1));
+  col = mix(col, C, smoothstep(0.35, 0.9, n2) * 0.8);
+  float glow = smoothstep(0.55, 0.0, length(vUv - vec2(0.5, 0.92)));
+  col += uTint * glow * mix(0.18, 0.35, uDark);
+  float band = smoothstep(0.0, 0.5, 0.5 - abs(vUv.y - 0.25 - 0.12 * sin(vUv.x * 3.0 + uTime * 0.2 + n2 * 3.0)));
+  col += uTint * band * mix(0.10, 0.28, uDark);
+  if (uRippleOn > 0.5){
+    vec2 d = (vUv - uRipple.xy) * vec2(aspect, 1.0);
+    float age = uTime - uRipple.z;
+    float ring = smoothstep(0.06, 0.0, abs(length(d) - age * 0.9)) * exp(-age * 2.2);
+    col += ring * (uTint * 0.5 + 0.25) * mix(0.5, 0.9, uDark);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const FX_DOT_VERT = `
+attribute vec3 aData;
+uniform float uTime, uPx;
+varying float vA;
+void main(){
+  vec3 pos = position;
+  pos.y = mod(pos.y + uTime * aData.y + 4.5, 9.0) - 4.5;
+  pos.x += sin(uTime * 0.4 + aData.x * 6.28) * 0.3;
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = aData.z * uPx * (6.0 / -mv.z);
+  vA = 0.35 + 0.65 * fract(aData.x * 7.0);
+}`;
+
+const FX_DOT_FRAG = `
+precision mediump float;
+uniform vec3 uColor;
+varying float vA;
+void main(){
+  float d = length(gl_PointCoord - 0.5);
+  gl_FragColor = vec4(uColor, smoothstep(0.5, 0.0, d) * vA);
+}`;
+
+function fxRand(a, b) { return a + Math.random() * (b - a); }
+
+function buildFx() {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.id = "fx";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.prepend(canvas);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "low-power" });
+    renderer.setPixelRatio(FX_SCALE);
+    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.autoClear = false;
+
+    // うしろの ひかり（がめんいっぱいの いた）
+    const bgScene = new THREE.Scene(), bgCam = new THREE.Camera();
+    const bgMat = new THREE.ShaderMaterial({
+      vertexShader: FX_BG_VERT, fragmentShader: FX_BG_FRAG, depthTest: false, depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 }, uDark: { value: 0 }, uRippleOn: { value: 0 },
+        uRes: { value: new THREE.Vector2(innerWidth, innerHeight) },
+        uTint: { value: new THREE.Color(FX_TINTS[0]) }, uRipple: { value: new THREE.Vector3() }
+      }
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
+    quad.frustumCulled = false;
+    bgScene.add(quad);
+
+    // ういている かたち
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 50);
+    cam.position.z = 6;
+    const geos = [new THREE.IcosahedronGeometry(0.55, 0), new THREE.OctahedronGeometry(0.6), new THREE.TorusGeometry(0.45, 0.14, 8, 24),
+                  new THREE.TetrahedronGeometry(0.65), new THREE.DodecahedronGeometry(0.5)];
+    const tintMats = [], shapes = [];
+    for (let i = 0; i < 10; i++) {
+      const geo = geos[i % geos.length];
+      const fill = new THREE.MeshBasicMaterial({ color: FX_TINTS[0], transparent: true, opacity: 0.18, depthWrite: false });
+      const line = new THREE.LineBasicMaterial({ color: FX_TINTS[0], transparent: true, opacity: 0.55 });
+      const mesh = new THREE.Mesh(geo, fill);
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line));
+      mesh.position.set(fxRand(-3, 3), fxRand(-4.5, 4.5), fxRand(-3, 0.5));
+      mesh.userData = { rx: fxRand(-0.4, 0.4), ry: fxRand(-0.5, 0.5), bob: fxRand(0.2, 0.5), phase: fxRand(0, 6.28), y0: mesh.position.y };
+      scene.add(mesh);
+      shapes.push(mesh);
+      tintMats.push(fill, line);
+    }
+
+    // ちいさな ひかりの つぶ
+    const N = 70, pos = new Float32Array(N * 3), data = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      pos.set([fxRand(-3.5, 3.5), fxRand(-4.5, 4.5), fxRand(-3, 1)], i * 3);
+      data.set([Math.random(), fxRand(0.05, 0.25), fxRand(14, 34)], i * 3);
+    }
+    const dotGeo = new THREE.BufferGeometry();
+    dotGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    dotGeo.setAttribute("aData", new THREE.BufferAttribute(data, 3));
+    const dotMat = new THREE.ShaderMaterial({
+      vertexShader: FX_DOT_VERT, fragmentShader: FX_DOT_FRAG, transparent: true, depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uPx: { value: FX_SCALE }, uColor: { value: new THREE.Color(FX_TINTS[0]) } }
+    });
+    const dots = new THREE.Points(dotGeo, dotMat);
+    dots.frustumCulled = false;
+    scene.add(dots);
+
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stopFx(); });
+    canvas.addEventListener("webglcontextrestored", () => startFx());
+    Object.assign(fx, {
+      canvas, renderer, bgScene, bgCam, bgMat, scene, cam, shapes, tintMats, dotMat,
+      tint: new THREE.Color(FX_TINTS[0]), tintTarget: new THREE.Color(FX_TINTS[0]),
+      dark: matchMedia("(prefers-color-scheme: dark)")
+    });
+    fxSyncTint();
+    return true;
+  } catch (e) {
+    fx.failed = true;
+    if (fx.canvas) fx.canvas.remove();
+    const stray = document.getElementById("fx");
+    if (stray) stray.remove();
+    return false;
+  }
+}
+
+function fxSyncTint() { if (fx.tintTarget) fx.tintTarget.set(FX_TINTS[state.tab] || FX_TINTS[0]); }
+
+function startFx() {
+  if (!state.fx || fx.failed || !window.THREE || reduced() || document.hidden) { stopFx(); return; }
+  if (!fx.renderer && !buildFx()) return;
+  fx.canvas.hidden = false;
+  if (!fx.running) { fx.running = true; fx.last = 0; fx.raf = requestAnimationFrame(frameFx); }
+}
+
+function stopFx() {
+  fx.running = false;
+  cancelAnimationFrame(fx.raf);
+  if (fx.canvas) fx.canvas.hidden = true;
+}
+
+function frameFx(now) {
+  if (!fx.running) return;
+  fx.raf = requestAnimationFrame(frameFx);
+  if (fx.last && now - fx.last < FX_FRAME_MS) return;
+  const dt = fx.last ? Math.min((now - fx.last) / 1000, 0.1) : 0.033;
+  fx.last = now;
+  fx.time += dt;
+  fx.kick *= Math.pow(0.04, dt);                              // タップの いきおいは すぐ おさまる
+
+  const dark = fx.dark.matches ? 1 : 0;
+  fx.tint.lerp(fx.tintTarget, 0.08);
+  const u = fx.bgMat.uniforms;
+  u.uTime.value = fx.time; u.uDark.value = dark; u.uTint.value.copy(fx.tint);
+  fx.tintMats.forEach(m => m.color.copy(fx.tint));
+  fx.dotMat.uniforms.uTime.value = fx.time;
+  fx.dotMat.uniforms.uColor.value.copy(fx.tint);
+  fx.dotMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+
+  fx.shapes.forEach(m => {
+    const d = m.userData;
+    m.rotation.x += (d.rx + fx.kick * 2.5) * dt;
+    m.rotation.y += (d.ry + fx.kick * 3.0) * dt;
+    m.position.y = d.y0 + Math.sin(fx.time * d.bob + d.phase) * 0.35;
+  });
+
+  fx.renderer.clear();
+  fx.renderer.render(fx.bgScene, fx.bgCam);
+  fx.renderer.clearDepth();
+  fx.renderer.render(fx.scene, fx.cam);
+}
+
+function fxPulse(x, y) {                                      // タップした ばしょから ひかりの わ
+  if (!fx.running) return;
+  const u = fx.bgMat.uniforms;
+  u.uRipple.value.set(x / innerWidth, 1 - y / innerHeight, fx.time);
+  u.uRippleOn.value = 1;
+  fx.kick = 1;
+}
+
+function initFx() {
+  startFx();
+  document.addEventListener("pointerdown", e => fxPulse(e.clientX, e.clientY), { passive: true });
+  document.addEventListener("visibilitychange", startFx);
+  window.addEventListener("resize", () => {
+    if (!fx.renderer) return;
+    fx.renderer.setSize(innerWidth, innerHeight, false);
+    fx.cam.aspect = innerWidth / innerHeight;
+    fx.cam.updateProjectionMatrix();
+    fx.bgMat.uniforms.uRes.value.set(innerWidth, innerHeight);
+  });
+}
+
 /* ==================== iPhone: 拡大・スクロールを止める ==================== */
 function blockZoomAndScroll() {
   ["gesturestart", "gesturechange", "gestureend"].forEach(n => document.addEventListener(n, e => e.preventDefault()));
@@ -657,9 +1042,11 @@ initForm();
 initSettings();
 blockZoomAndScroll();
 enableSwipe();
+if (document.readyState === "complete") initFx(); else window.addEventListener("load", initFx);
 window.addEventListener("resize", () => { if ($("grid").classList.contains("scroll")) renderGrid(); });
 renderTabs();
 renderGrid();
 </script>
 </body>
 </html>
+
