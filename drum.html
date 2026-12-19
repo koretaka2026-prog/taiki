@@ -218,9 +218,9 @@ input[type=text],select,.wbox textarea{background:#101411;border-color:#5a5546;c
 @media(max-height:640px){.stage:before{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* Hand drawn inline illustrations replace the main pictograms on cards */
-.card .e.illustration{width:min(28vw,118px);height:min(23vh,94px);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
-.card .illustration svg{width:100%;height:100%;overflow:visible}
-@media(max-height:640px){.card .e.illustration{height:min(19vh,74px);width:min(26vw,100px)}}
+.card .e.illustration{position:relative;display:block;flex:1 1 0;width:100%;max-width:118px;height:auto;min-height:0;max-height:94px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.card .illustration svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.card .t{flex:none;max-width:100%;padding:0 2px;overflow-wrap:anywhere;position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -782,7 +782,8 @@ function enableSwipe() {
   const app = $("app");
   let start = null, swipedAt = 0;
   app.addEventListener("touchstart", e => {
-    const skip = e.target.closest("textarea,.wrecent");   // 文字を うつところは フリックしない
+    const ta = e.target.closest("textarea");
+    const skip = !!ta && document.activeElement === ta;   // 文字を うっている さいちゅうの 入力らんだけ フリックしない
     start = e.touches.length === 1 && !skip ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   }, { passive: true });
   app.addEventListener("touchend", e => {
