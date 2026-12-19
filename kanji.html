@@ -1,14 +1,20 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="漢字オデッセイ">
+<meta name="format-detection" content="telephone=no">
 <title>漢字オデッセイ 漢検7〜3級</title>
 <meta name="claude:search" content="漢字の読み書きクイズゲーム。国ごとのワールドを旅してコインとパワームーンを集める、3Dアクション風のスマホ向けゲーム。マリオオデッセイのような雰囲気。">
+<script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#7fd0ff;--card:#ffffff;--ink:#1c2a4a;--sub:#ffffff;--line:#1c2a4a;--main:#ff7a45;--main2:#ffb347;--ok:#2fb86b;--ng:#e5484d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
 html{min-height:100%;background:radial-gradient(ellipse 70px 24px at 12% 9%,#fff 96%,transparent 100%),radial-gradient(ellipse 50px 18px at 20% 11%,#fff 96%,transparent 100%),radial-gradient(ellipse 80px 26px at 82% 18%,#fff 96%,transparent 100%),radial-gradient(ellipse 55px 20px at 74% 20%,#fff 96%,transparent 100%),radial-gradient(ellipse 90px 28px at 30% 52%,#fff 96%,transparent 100%),linear-gradient(#5ebd2f,#5ebd2f) bottom/100% 18px no-repeat,linear-gradient(#2f93f0,#7fd0ff 50%,#d6f3ff) fixed}
-body{background:transparent}
+body{background:transparent;overflow-x:hidden}
 #app{max-width:480px;margin:0 auto;padding:16px 16px 40px;min-height:100vh}
 .scr{display:none;flex-direction:column;gap:14px}.scr.on{display:flex}
 
@@ -17,7 +23,7 @@ h1 span{color:#ffd400}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .sub{text-align:center;color:#fff;margin:0;font-weight:800;text-shadow:0 2px 0 #1c2a4a}
 
-.card{background:#ffffff;border:4px solid #1c2a4a;border-radius:22px;padding:16px;box-shadow:0 6px 0 rgba(28,42,74,.35)}
+.card{background:rgba(255,255,255,.96);border:4px solid #1c2a4a;border-radius:22px;padding:16px;box-shadow:0 6px 0 rgba(28,42,74,.35);backdrop-filter:blur(4px)}
 .card h3{margin:0 0 12px;font-size:16px;color:#1c2a4a;font-weight:800}
 
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -39,7 +45,6 @@ h1 span{color:#ffd400}
 .bar{height:16px;border:3px solid #fff;background:#1c2a4a;border-radius:10px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:#3ecf4a;transition:width .1s linear,background .3s}
 
-/* 問題表示エリア：高コントラスト設計 */
 .q{text-align:center;padding:22px 12px;background:#ffffff !important;border:4px solid #1c2a4a !important;box-shadow:0 8px 0 rgba(0,0,0,.25) !important}
 .tag{display:inline-block;background:#ffd400;color:#5a3600;border:2px solid #b37400;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:800}
 .word{font-size:52px;font-weight:900;margin:12px 0;line-height:1.2;word-break:keep-all;color:#111827;text-shadow:1px 1px 0 #fff}
@@ -64,8 +69,6 @@ h1 span{color:#ffd400}
 .pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.08)}}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 
-/* ===== 各「国」テーマ別スタイル ===== */
-/* 🎩 帽子の国 (Cap Kingdom): 月夜と霧のパープル */
 body[data-world="4read"] {
   background: radial-gradient(circle at 80% 20%, #fff9d6 0%, #d8c3ff 15%, transparent 16%),
               radial-gradient(ellipse at 50% 80%, rgba(255,255,255,0.15), transparent 70%),
@@ -74,7 +77,6 @@ body[data-world="4read"] {
 body[data-world="4read"] .top { background: #2a1b4e; border-color: #9d59ff; }
 body[data-world="4read"] .tag { background: #c496ff; color: #20004d; border-color: #8c42f5; }
 
-/* 🦖 滝の国 (Cascade Kingdom): 大自然の岩山と深緑 */
 body[data-world="4write"] {
   background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.3), transparent 60%),
               linear-gradient(180deg, #1b5e20 0%, #2e7d32 30%, #0288d1 75%, #01579b 100%) fixed !important;
@@ -82,7 +84,6 @@ body[data-world="4write"] {
 body[data-world="4write"] .top { background: #0f3813; border-color: #81c784; }
 body[data-world="4write"] .tag { background: #a5d6a7; color: #003300; border-color: #388e3c; }
 
-/* 🌲 森の国 (Wooded Kingdom): 機械と神秘の森林 */
 body[data-world="5read"] {
   background: radial-gradient(circle at 20% 30%, rgba(129,199,132,0.3) 0%, transparent 40%),
               linear-gradient(180deg, #0d301e 0%, #1b4d3e 50%, #2c3e35 100%) fixed !important;
@@ -90,7 +91,6 @@ body[data-world="5read"] {
 body[data-world="5read"] .top { background: #0b2115; border-color: #4db6ac; }
 body[data-world="5read"] .tag { background: #80cbc4; color: #00251a; border-color: #00897b; }
 
-/* 🏜️ 砂の国 (Sand Kingdom): 黄金の砂漠と夕焼けの遺跡 */
 body[data-world="5write"] {
   background: radial-gradient(circle at 50% 20%, #ffe082 0%, #ff8f00 25%, transparent 26%),
               linear-gradient(180deg, #6a1b9a 0%, #ad1457 35%, #f57c00 70%, #ffb300 100%) fixed !important;
@@ -98,14 +98,12 @@ body[data-world="5write"] {
 body[data-world="5write"] .top { background: #3e1604; border-color: #ffb74d; }
 body[data-world="5write"] .tag { background: #ffe082; color: #4e2600; border-color: #ff8f00; }
 
-/* 🏙️ 都市の国 (Metro Kingdom): 煌めく夜景の巨大都市 */
 body[data-world="6read"] {
   background: linear-gradient(180deg, #090a0f 0%, #121829 40%, #1a233a 100%) fixed !important;
 }
 body[data-world="6read"] .top { background: #101424; border-color: #00e5ff; }
 body[data-world="6read"] .tag { background: #00e5ff; color: #002b36; border-color: #00b8d4; }
 
-/* 🌊 海の国 (Seaside Kingdom): 常夏のコバルトブルービーチ */
 body[data-world="6write"] {
   background: radial-gradient(ellipse at 50% 10%, rgba(255,255,255,0.6), transparent 50%),
               linear-gradient(180deg, #00b0ff 0%, #00e5ff 40%, #0097a7 80%, #006064 100%) fixed !important;
@@ -113,7 +111,6 @@ body[data-world="6write"] {
 body[data-world="6write"] .top { background: #00363a; border-color: #80d8ff; }
 body[data-world="6write"] .tag { background: #80d8ff; color: #002733; border-color: #0091ea; }
 
-/* ❄️ 雪の国 (Snow Kingdom): 静寂の銀世界と氷晶 */
 body[data-world="7read"] {
   background: radial-gradient(circle at 50% 30%, #ffffff 0%, rgba(224,247,250,0.8) 40%, transparent 60%),
               linear-gradient(180deg, #b2ebf2 0%, #80deea 40%, #4dd0e1 80%, #00acc1 100%) fixed !important;
@@ -121,7 +118,6 @@ body[data-world="7read"] {
 body[data-world="7read"] .top { background: #006064; border-color: #e0f7fa; }
 body[data-world="7read"] .tag { background: #e0f7fa; color: #004d40; border-color: #26a69a; }
 
-/* 🌋 料理の国 (Luncheon Kingdom): ポップなマグマとグラデーションの火山 */
 body[data-world="7write"] {
   background: radial-gradient(circle at 30% 20%, #ff80ab 0%, transparent 40%),
               linear-gradient(180deg, #ff4081 0%, #ff6e40 35%, #ffab40 70%, #ffd740 100%) fixed !important;
@@ -129,7 +125,6 @@ body[data-world="7write"] {
 body[data-world="7write"] .top { background: #880e4f; border-color: #ff80ab; }
 body[data-world="7write"] .tag { background: #ffea00; color: #4a0000; border-color: #ff6d00; }
 
-/* 🌕 月の国 (Moon Kingdom): 宇宙空間と神秘的な月面 */
 body[data-world="8read"] {
   background: radial-gradient(circle at 75% 25%, #ffffff 0%, #e0e0e0 8%, transparent 9%),
               radial-gradient(ellipse at 50% 70%, rgba(255,255,255,0.08), transparent 80%),
@@ -138,7 +133,6 @@ body[data-world="8read"] {
 body[data-world="8read"] .top { background: #161625; border-color: #ffffff; }
 body[data-world="8read"] .tag { background: #ffffff; color: #0f0f1d; border-color: #b0bec5; }
 
-/* 🍄 キノコ王国 (Mushroom Kingdom): 青空とポップなお城ワールド */
 body[data-world="8write"] {
   background: radial-gradient(ellipse 70px 24px at 15% 10%,#fff 96%,transparent 100%),
               radial-gradient(ellipse 80px 26px at 80% 15%,#fff 96%,transparent 100%),
@@ -163,19 +157,22 @@ h1{font-size:34px}.hatlogo{display:block;font-style:normal;font-size:54px;animat
 .cf{position:fixed;font-size:26px;z-index:20;pointer-events:none;margin:-13px 0 0 -13px}
 .stars{font-size:54px;filter:drop-shadow(0 0 14px #ffe45c);animation:moon 1s both}@keyframes moon{from{transform:scale(0) rotate(-360deg)}}
 #app{position:relative;z-index:2}
+
+/* WebGL 3Dワールドキャンバス */
 #wd3{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#wd3 canvas{display:block;width:100%;height:100%}
 body:not([data-world]) #wd3{display:none}
-.far{position:absolute;left:0;right:0;bottom:33vh;height:17vh;background:var(--far);opacity:.85;clip-path:polygon(0 100%,8% 30%,18% 70%,30% 10%,42% 65%,55% 25%,68% 75%,80% 20%,92% 60%,100% 100%)}
+.far{position:absolute;left:0;right:0;bottom:33vh;height:17vh;background:var(--far);opacity:.45;clip-path:polygon(0 100%,8% 30%,18% 70%,30% 10%,42% 65%,55% 25%,68% 75%,80% 20%,92% 60%,100% 100%)}
 .far.c{clip-path:polygon(0 100%,0 40%,6% 40%,6% 15%,13% 15%,13% 55%,20% 55%,20% 25%,28% 25%,28% 60%,36% 60%,36% 5%,44% 5%,44% 45%,52% 45%,52% 30%,60% 30%,60% 65%,68% 65%,68% 20%,76% 20%,76% 50%,84% 50%,84% 10%,92% 10%,92% 40%,100% 40%,100% 100%)}
-.floor{position:absolute;left:-100%;right:-100%;bottom:0;height:100vh;transform-origin:50% 100%;transform:perspective(600px) rotateX(45deg);background:linear-gradient(90deg,rgba(255,255,255,.25) 3px,transparent 3px) 0 0/90px 100%,repeating-linear-gradient(0deg,var(--f1) 0 60px,var(--f2) 60px 120px);animation:fl .9s linear infinite;-webkit-mask-image:linear-gradient(transparent,#000 10%);mask-image:linear-gradient(transparent,#000 10%)}
+.floor{position:absolute;left:-100%;right:-100%;bottom:0;height:100vh;transform-origin:50% 100%;transform:perspective(600px) rotateX(45deg);background:linear-gradient(90deg,rgba(255,255,255,.16) 3px,transparent 3px) 0 0/90px 100%,repeating-linear-gradient(0deg,var(--f1) 0 60px,var(--f2) 60px 120px);opacity:.32;animation:fl .9s linear infinite;-webkit-mask-image:linear-gradient(transparent,#000 10%);mask-image:linear-gradient(transparent,#000 10%)}
 @keyframes fl{to{background-position:0 0,0 120px}}
 .pr{position:absolute;left:50%;top:60vh;opacity:0;transform-origin:50% 100%;animation:pf 5s linear infinite;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))}
-@keyframes pf{0%{transform:translate(-50%,0) scale(.15);opacity:0}12%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)*62vw),38vh) scale(2.8);opacity:1}}
+@keyframes pf{0%{transform:translate(-50%,0) scale(.15);opacity:0}12%{opacity:.85}100%{transform:translate(calc(-50% + var(--dx)*62vw),38vh) scale(2.8);opacity:.85}}
 body.boss .floor{animation-duration:.35s}body.boss .pr{animation-duration:2.5s}
 #fl{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;background:radial-gradient(transparent 40%,rgba(230,0,18,.6))}
 body.boss #fl{animation:bp .8s infinite}@keyframes bp{50%{opacity:1}}
 .q{transform:perspective(700px) rotateX(5deg);box-shadow:0 14px 0 rgba(0,0,0,.28) !important}
-#trail{display:flex;background:rgba(20,28,60,.75);border:2px solid #ffd400;border-radius:999px;padding:4px 8px;font-size:17px}
+#trail{display:flex;background:rgba(20,28,60,.82);border:2px solid #ffd400;border-radius:999px;padding:4px 8px;font-size:17px}
 #trail i{font-style:normal;flex:1;text-align:center}#trail i.cur{animation:hat 1s infinite}
 #bs{display:flex;flex-direction:column;align-items:center}
 #be{font-size:84px;line-height:1;filter:drop-shadow(0 6px 0 rgba(0,0,0,.3));animation:bf 1.2s ease-in-out infinite}@keyframes bf{50%{transform:translateY(-10px) scale(1.05)}}
@@ -189,8 +186,8 @@ body.boss #fl{animation:bp .8s infinite}@keyframes bp{50%{opacity:1}}
 .plane{position:absolute;top:18%;font-style:normal;font-size:44px;animation:pl 1.6s linear}@keyframes pl{from{left:-15%}to{left:110%}}
 #ov.boss{background:radial-gradient(rgba(150,0,10,.75),rgba(30,0,0,.95))}#ov.boss b{color:#fff;font-size:46px;animation:rk .25s infinite}
 #ov .bi{font-size:110px;animation:ba 1s}
-#gcard{padding:8px;background:radial-gradient(#13255a,#050818) !important;position:relative}
-#gc{display:block;touch-action:none;margin:0 auto}
+#gcard{padding:8px;background:radial-gradient(#162c6e,#050818) !important;position:relative;overflow:hidden}
+#gc{display:block;touch-action:none;margin:0 auto;border-radius:14px}
 #wi{font-size:48px}#wn{font-size:20px;font-weight:900}#wl{font-size:13px;color:#4b5563;font-weight:700}
 body[data-world="4mix"]{background:linear-gradient(#9be7ff,#5ec8f2 40%,#2a8fc9 70%,#145a8a) fixed !important}
 body[data-world="5mix"]{background:linear-gradient(#ff9ecb,#ffd1a8 35%,#fff3c4 65%,#bde7ff) fixed !important}
@@ -264,13 +261,197 @@ const W={"4read":["#4a2f7a","#3d2568","#1a1230",["🦇","🏚️","🌫️","�
 const BOSS={"4read":"🧛","4write":"🦖","5read":"🤖","5write":"🐍","6read":"🦹","6write":"🦑","7read":"🐻‍❄️","7write":"🐉","8read":"👽","8write":"🐢"};
 const TRIP={"4read":"月夜の霧につつまれた ぼうしの街へ","4write":"ごうごうと水が流れる 大自然へ","5read":"きかいと森がまじわる ふしぎな森へ","5write":"こがね色の砂漠と 古い遺跡へ","6read":"ネオンかがやく 大都会へ","6write":"コバルトブルーの 南国リゾートへ","7read":"しずかな 銀世界へ","7write":"あつあつ 火山グルメの地へ","8read":"ふわふわ 無重力の 月面へ","8write":"青空とお城の キノコ王国へ"};
 let res=[],bossHP=3;
-function buildWorld(k){const c=W[k],w=$("wd3");w.style.setProperty("--f1",c[0]);w.style.setProperty("--f2",c[1]);w.style.setProperty("--far",c[2]);w.querySelector(".far").className="far "+(c[4]||"");
-const p=w.querySelector(".props");p.innerHTML="";for(let n=0;n<12;n++){const e=document.createElement("div");e.className="pr";e.textContent=c[3][n%c[3].length];e.style.setProperty("--dx",(n%2?1:-1)*(.45+Math.random()*.55));e.style.animationDelay=-(n*5/12)+"s";e.style.fontSize=(32+Math.random()*28)+"px";p.appendChild(e)}}
+
+/* ===== Three.js 3Dワールドエンジン ===== */
+const W3 = (() => {
+  const has3 = typeof window.THREE !== "undefined";
+  let renderer, scene, camera, worldGroup, propsGroup, burstGroup;
+  let speed = 1, bossMode = false, activeKey = "4read";
+  const bursts = [];
+
+  const THEME_3D = {
+    "4read":  { bg: 0x1b1230, fog: 0x261844, grid: 0x7a42f4, acc: 0xffd400, shape: "hat" },
+    "4write": { bg: 0x134e3a, fog: 0x1c7a66, grid: 0x52e59a, acc: 0x7ce8ff, shape: "pillar" },
+    "5read":  { bg: 0x0e2f1e, fog: 0x184b31, grid: 0x45d483, acc: 0xffb74d, shape: "ring" },
+    "5write": { bg: 0x5c2408, fog: 0xb85b14, grid: 0xffb347, acc: 0xfff176, shape: "pyramid" },
+    "6read":  { bg: 0x090d1f, fog: 0x121b3d, grid: 0x00e5ff, acc: 0xff4081, shape: "tower" },
+    "6write": { bg: 0x005b7f, fog: 0x00a8cc, grid: 0x80f0ff, acc: 0xffe082, shape: "ring" },
+    "7read":  { bg: 0x4f8fa6, fog: 0x9ad8eb, grid: 0xffffff, acc: 0x80deea, shape: "crystal" },
+    "7write": { bg: 0x420d16, fog: 0x99241c, grid: 0xff6e40, acc: 0xffea00, shape: "pyramid" },
+    "8read":  { bg: 0x070714, fog: 0x14142b, grid: 0x9fa8da, acc: 0xffffff, shape: "ring" },
+    "8write": { bg: 0x1b6ca8, fog: 0x64c2f5, grid: 0x66bb6a, acc: 0xffd400, shape: "pillar" },
+    "4mix":   { bg: 0x0d5c8c, fog: 0x38a8e0, grid: 0xa8ecff, acc: 0xffd400, shape: "ring" },
+    "5mix":   { bg: 0x6a357a, fog: 0xd98cb3, grid: 0xfff0c2, acc: 0xff80ab, shape: "crystal" },
+    "6mix":   { bg: 0x0d261a, fog: 0x1f4d36, grid: 0x69f0ae, acc: 0xffd400, shape: "pillar" },
+    "7mix":   { bg: 0x260c14, fog: 0x5c1c24, grid: 0xff5252, acc: 0xffab40, shape: "tower" },
+    "8mix":   { bg: 0x2b0400, fog: 0x8a1800, grid: 0xff5722, acc: 0xffd400, shape: "pyramid" },
+    "allmix": { bg: 0x05051a, fog: 0x1a1442, grid: 0xb388ff, acc: 0xffe57f, shape: "ring" },
+    "xmix":   { bg: 0x14001f, fog: 0x3b0054, grid: 0xff2a6d, acc: 0x05d9e8, shape: "crystal" }
+  };
+
+  function init() {
+    if (!has3 || renderer) return;
+    try {
+      const host = $("wd3");
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      host.insertBefore(renderer.domElement, host.firstChild);
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+      camera.position.set(0, 4.2, 11);
+      camera.lookAt(0, 1.5, -12);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dir = new THREE.DirectionalLight(0xfff5cc, 1.3);
+      dir.position.set(6, 14, 8);
+      scene.add(dir);
+
+      worldGroup = new THREE.Group();
+      propsGroup = new THREE.Group();
+      burstGroup = new THREE.Group();
+      scene.add(worldGroup, propsGroup, burstGroup);
+
+      window.addEventListener("resize", resize);
+      loop();
+    } catch (e) {
+      renderer = null;
+    }
+  }
+
+  function resize() {
+    if (!renderer || !camera) return;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+
+  function makePropGeo(shape) {
+    switch (shape) {
+      case "pyramid": return new THREE.ConeGeometry(0.95, 2.2, 4);
+      case "tower":   return new THREE.BoxGeometry(1.1, 3.2, 1.1);
+      case "crystal": return new THREE.OctahedronGeometry(0.95, 0);
+      case "ring":    return new THREE.TorusGeometry(0.85, 0.24, 10, 22);
+      case "hat":     return new THREE.ConeGeometry(1.05, 1.4, 18);
+      default:        return new THREE.CylinderGeometry(0.55, 0.7, 2.0, 8);
+    }
+  }
+
+  function setWorld(key) {
+    activeKey = key || "4read";
+    if (!has3) return;
+    init();
+    if (!renderer) return;
+
+    const th = THEME_3D[activeKey] || THEME_3D["4read"];
+    scene.background = new THREE.Color(th.bg);
+    scene.fog = new THREE.FogExp2(th.fog, 0.032);
+
+    while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+    while (propsGroup.children.length) propsGroup.remove(propsGroup.children[0]);
+
+    const grid = new THREE.GridHelper(90, 36, th.acc, th.grid);
+    grid.position.set(0, -1.5, -25);
+    grid.scale.set(1.2, 1, 1.6);
+    worldGroup.add(grid);
+
+    const geo = makePropGeo(th.shape);
+    for (let i = 0; i < 18; i++) {
+      const isAcc = i % 3 === 0;
+      const mat = new THREE.MeshStandardMaterial({
+        color: isAcc ? th.acc : th.grid,
+        roughness: 0.35,
+        metalness: 0.25,
+        emissive: isAcc ? th.acc : 0x000000,
+        emissiveIntensity: isAcc ? 0.22 : 0.05
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const side = i % 2 === 0 ? -1 : 1;
+      mesh.position.set(
+        side * (4.2 + (i % 4) * 2.4),
+        th.shape === "ring" ? 1.6 + (i % 3) * 0.9 : -0.4,
+        -i * 4.2 - 4
+      );
+      mesh.userData = { speed: 7 + (i % 3) * 1.5, rotSpeed: 0.015 + (i % 4) * 0.006 };
+      propsGroup.add(mesh);
+    }
+  }
+
+  function setBoss(isBoss) {
+    bossMode = !!isBoss;
+    speed = bossMode ? 2.1 : 1.0;
+    if (!renderer || !scene) return;
+    scene.fog.color.setHex(bossMode ? 0x590814 : (THEME_3D[activeKey] || THEME_3D["4read"]).fog);
+  }
+
+  function spawnBurst(colorHex = 0xffd400, count = 24) {
+    if (!renderer || !burstGroup) return;
+    const geo = new THREE.OctahedronGeometry(0.28, 0);
+    for (let k = 0; k < count; k++) {
+      const mat = new THREE.MeshBasicMaterial({ color: k % 3 === 0 ? 0xffffff : colorHex });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set((Math.random() - 0.5) * 3, 2 + Math.random() * 2, -4);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.08 + Math.random() * 0.18;
+      m.userData = {
+        vx: Math.cos(ang) * spd,
+        vy: 0.14 + Math.random() * 0.18,
+        vz: Math.sin(ang) * spd + 0.06,
+        life: 1.0
+      };
+      burstGroup.add(m);
+      bursts.push(m);
+    }
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!renderer || !scene || !camera) return;
+    if (!document.body.hasAttribute("data-world")) return;
+
+    const t = performance.now() * 0.001;
+    propsGroup.children.forEach((obj) => {
+      obj.position.z += (obj.userData.speed || 8) * 0.022 * speed;
+      obj.rotation.y += obj.userData.rotSpeed || 0.02;
+      if (obj.position.z > 8) obj.position.z = -72 - Math.random() * 8;
+    });
+
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.position.x += b.userData.vx;
+      b.position.y += b.userData.vy;
+      b.position.z += b.userData.vz;
+      b.userData.vy -= 0.007;
+      b.userData.life -= 0.022;
+      b.scale.setScalar(Math.max(0.01, b.userData.life));
+      if (b.userData.life <= 0) {
+        burstGroup.remove(b);
+        bursts.splice(i, 1);
+      }
+    }
+
+    camera.position.x = Math.sin(t * (bossMode ? 2.4 : 0.6)) * (bossMode ? 0.55 : 0.8);
+    camera.position.y = 4.2 + Math.cos(t * 0.9) * 0.25;
+    camera.lookAt(0, 1.5, -12);
+
+    renderer.render(scene, camera);
+  }
+
+  return { setWorld, setBoss, spawnBurst };
+})();
+
+function buildWorld(k){
+  const c=W[k],w=$("wd3");w.style.setProperty("--f1",c[0]);w.style.setProperty("--f2",c[1]);w.style.setProperty("--far",c[2]);w.querySelector(".far").className="far "+(c[4]||"");
+  const p=w.querySelector(".props");p.innerHTML="";for(let n=0;n<12;n++){const e=document.createElement("div");e.className="pr";e.textContent=c[3][n%c[3].length];e.style.setProperty("--dx",(n%2?1:-1)*(.45+Math.random()*.55));e.style.animationDelay=-(n*5/12)+"s";e.style.fontSize=(32+Math.random()*28)+"px";p.appendChild(e)}
+  W3.setWorld(k);
+}
 function ov(h,ms,cb,c){const o=$("ov");o.innerHTML=h;o.className="on "+(c||"");setTimeout(()=>{o.className="";cb&&cb()},ms)}
 function intro(cb){const k=G+M;sfx("jingle");ov("<i class='plane'>✈️</i><small>🧳 とうちゃく！</small><b>"+WORLD_NAMES[k]+"</b><small>"+TRIP[k]+"</small>",1800,cb)}
 function trailR(){let h="";for(let k=0;k<Q.length;k++){h+="<i class='"+(k===i?"cur":"")+"'>"+(k<res.length?(res[k]?"🪙":"💔"):k===i?"🎩":k>=Q.length-3?"👹":"🚩")+"</i>"}$("trail").innerHTML=h}
 function hpbar(){return "❤️".repeat(bossHP)+"🖤".repeat(3-bossHP)}
 function fx(a,n,el){const r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0},x=r.left+r.width/2,y=r.top+r.height/2;
+W3.spawnBurst(0xffd400, Math.min(36, Math.max(12, n)));
 for(let k=0;k<n;k++){const e=document.createElement("div");e.className="cf";e.textContent=a[k%a.length];e.style.left=x+"px";e.style.top=y+"px";document.body.appendChild(e);const an=Math.random()*6.28,d=80+Math.random()*180;
 e.animate([{transform:"translate(0,0) scale(.5)",opacity:1},{transform:`translate(${Math.cos(an)*d}px,${Math.sin(an)*d-60}px) scale(1.4) rotate(${Math.random()*360}deg)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(an)*d}px,${Math.sin(an)*d+200}px) scale(.8)`,opacity:0}],{duration:1100+Math.random()*500,easing:"ease-out"}).onfinish=()=>e.remove()}}
 function bk(c){const e=$("be");e.className="";void e.offsetWidth;e.className=c}
@@ -287,6 +468,7 @@ function show(id){document.querySelectorAll(".scr").forEach(e=>e.classList.toggl
 
 function home(){
   bgmStop();
+  W3.setBoss(false);
   document.body.classList.remove("boss");document.body.removeAttribute("data-world");
   show("s-start");
   document.querySelectorAll("#g-row .chip").forEach(c=>{
@@ -296,7 +478,7 @@ function home(){
     const gradeLabel = {4:"7級",5:"6級",6:"5級",7:"4級",8:"3級"}[c.dataset.g];
     c.innerHTML=icons[key]+WORLD_NAMES[key]+"<br><small>"+gradeLabel+" "+(c.dataset.m==="read"?"よみ":"かき")+" | "+(b?"🏆 "+b+"点":"記録なし")+"</small>"
   });
-  $("best").textContent="🌙 × "+moons()+"　🧳 スタンプ "+stamps()+"/17";globeRefresh()
+  $("best").textContent="🌙 × "+moons()+" 🧳 スタンプ "+stamps()+"/17";globeRefresh()
 }
 
 $("again").onclick=start;$("home").onclick=home;
@@ -313,6 +495,7 @@ function moons(){try{return +localStorage.getItem("kj-moons")||0}catch(e){return
 function moonAdd(n){try{localStorage.setItem("kj-moons",moons()+n)}catch(e){}}
 function cap(c){const e=$("cap");e.className="";void e.offsetWidth;e.className=c}
 function coins(el){const r=(el||$("qc")).getBoundingClientRect(),t=$("sc").getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+W3.spawnBurst(0xffd400, 14);
 for(let k=0;k<8;k++){const e=document.createElement("div");e.className="cf";e.textContent="🪙";e.style.left=x+"px";e.style.top=y+"px";document.body.appendChild(e);
 e.animate([{transform:"translate(0,0) scale(.6)"},{transform:`translate(${(Math.random()-.5)*180}px,${-70-Math.random()*60}px) scale(1.2)`,offset:.35},{transform:`translate(${t.left-x}px,${t.top-y}px) scale(.5)`,opacity:.9}],{duration:800+k*50,easing:"ease-in-out"}).onfinish=()=>e.remove()}}
 function hearts(){$("hp").textContent="❤️".repeat(lives)+"🤍".repeat(3-lives)}
@@ -322,7 +505,7 @@ function ask(){
   $("fb").textContent="";$("fb").className="fb";$("nx").style.display="none";
   const wName = WORLD_NAMES[q.g + q.m] || "";
   const gradeNum = {4:7,5:6,6:5,7:4,8:3}[q.g];
-  const boss=i>=Q.length-3,first=i===Q.length-3;if(first)bossHP=3;$("bs").style.display=boss?"flex":"none";if(boss){$("be").textContent=BOSS[G+M];$("be").className="";$("bh").textContent=hpbar()}document.body.classList.toggle("boss",boss);if(first){bgmStop();bgmStart("boss")}trailR();$("tg").className="tag"+(boss?" boss":"");$("tg").textContent=(boss?"👑ボス戦 ×2　":"📍 ")+wName + " (漢検"+gradeNum+"級・"+(q.m==="read"?"よみ":"かき")+")";
+  const boss=i>=Q.length-3,first=i===Q.length-3;if(first)bossHP=3;$("bs").style.display=boss?"flex":"none";if(boss){$("be").textContent=BOSS[G+M];$("be").className="";$("bh").textContent=hpbar()}document.body.classList.toggle("boss",boss);W3.setBoss(boss);if(first){bgmStop();bgmStart("boss")}trailR();$("tg").className="tag"+(boss?" boss":"");$("tg").textContent=(boss?"👑ボス戦 ×2 ":"📍 ")+wName + " (漢検"+gradeNum+"級・"+(q.m==="read"?"よみ":"かき")+")";
   $("wd").textContent=q.m==="read"?q.w:q.r;$("hn").textContent=q.m==="read"?"なんと読む？":"どの漢字？";
   const key=q.m==="read"?"r":"w";
   const ds=sh(P.filter(p=>p[key]!==q[key])).sort((a,b)=>Math.abs(a[key].length-q[key].length)-Math.abs(b[key].length-q[key].length)).slice(0,3);
@@ -364,7 +547,7 @@ function answer(btn,ok,box){
 function nextQ(){if(!lock)return;lock=false;$("nx").style.display="none";i++;if(lives<=0||i>=Q.length)finish();else ask()}
 
 function finish(){
-  clearInterval(tm);document.body.classList.remove("boss");show("s-end");const cleared=lives>0,ok=Q.length-miss.length;
+  clearInterval(tm);W3.setBoss(false);document.body.classList.remove("boss");show("s-end");const cleared=lives>0,ok=Q.length-miss.length;
   const stars=!cleared?0:miss.length===0?3:miss.length<=2?2:1;
   $("st").textContent="🌙".repeat(stars)+"🌑".repeat(3-stars);
   bgmStop();sfx(cleared?"win":"lose");vib(cleared?[30,30,30,30,80]:[120]);
@@ -408,7 +591,6 @@ function tone(f,d,type,vol,when){
   }catch(e){}
 }
 
-/* ノイズ生成（ドラム・ウェーブ音用） */
 function noise(d,vol,when){
   if(!AC)return;
   try{
@@ -424,24 +606,20 @@ function noise(d,vol,when){
 
 const N=n=>440*Math.pow(2,(n-9)/12);
 
-/* HD振動風マイクロパルス */
 function vib(p){
   if(!S.vb)return;
   try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}
 }
 
-/* マリオオデッセイ風 効果音 */
 function sfx(k){
   if(!S.se||!AC)return;
   audioInit();
   
   if(k==="click"){
-    // ボタン押下（キャッピー投げ風スウィッシュ音）
     sweep(300,900,.14,"square",.1);
     vib([10, 15, 10]);
   }
   else if(k==="ok"){
-    // コイン・パワームーン獲得風サウンド
     const b=Math.min(combo,5);
     tone(N(14+b),.07,"square",.13);tone(N(21+b),.4,"square",.13,.07);tone(N(21+b)*2,.3,"sine",.08,.07);
     vib([15, 30, 25, 40]);
@@ -451,25 +629,21 @@ function sfx(k){
   else if(k==="jingle"){[7,12,16,19,24].forEach((n,j)=>tone(N(n),.18,"triangle",.2,j*.09))}
   else if(k==="up"){[12,16,19,24,28].forEach((n,j)=>tone(N(n),.14,"triangle",.22,j*.07))}
   else if(k==="ng"){
-    // 敵ヒット・ミス音（ズッコケ低音）
     tone(N(-3),.12,"sawtooth",.22);
     tone(N(-8),.25,"sawtooth",.22,.1);
     vib([40, 50, 60]);
   }
   else if(k==="time"){
-    // タイムオーバー音
     tone(N(8),.1,"square",.15);
     tone(N(3),.15,"square",.15,.08);
     tone(N(-2),.25,"square",.18,.18);
     vib([30, 30, 30, 50]);
   }
   else if(k==="tick"){
-    // カウントダウン（ウッドブロック風）
     tone(N(21),.04,"triangle",.12);
     vib(8);
   }
   else if(k==="win"){
-    // パワームーンゲット・ファンファーレ（オデッセイ風）
     sweep(200,1600,.5,"sine",.05);const m=[12, 16, 19, 24, 21, 24, 28, 31];
     const d=[0.12, 0.12, 0.12, 0.2, 0.12, 0.12, 0.2, 0.7];
     let tOffset=0;
@@ -481,7 +655,6 @@ function sfx(k){
     vib([20, 20, 20, 20, 40, 40, 100]);
   }
   else if(k==="lose"){
-    // ゲームオーバー（悲しい下降旋律）
     [15, 14, 13, 12, 7, 0].forEach((n,j)=>{
       tone(N(n), .22, "sawtooth", .18, j*.14);
     });
@@ -489,78 +662,17 @@ function sfx(k){
   }
 }
 
-/* 各国専用 BGM メロディ＆リズムパターン */
 const BGM_DATA = {
-  // 🎩 帽子の国: ミステリアス＆ジャジーなマイナーメロディ
-  "4read": {
-    tempo: 260,
-    mel: [12, null, 15, null, 14, 12, 11, null, 7, null, 11, null, 12, null, null, null],
-    bas: [0, null, 0, null, -5, null, -5, null],
-    type: "sine", bType: "triangle"
-  },
-  // 🦖 滝の国: 壮大な大自然のアドベンチャー
-  "4write": {
-    tempo: 190,
-    mel: [12, 12, 19, null, 17, 16, 17, 19, 12, null, 16, 14, 12, null, null, null],
-    bas: [0, 0, 5, 5, 7, 7, 0, 0],
-    type: "sawtooth", bType: "triangle"
-  },
-  // 🌲 森の国: キャッチーな60年代ロック・サーフサウンド
-  "5read": {
-    tempo: 160,
-    mel: [12, 15, 17, 12, 15, 17, 19, 17, 15, 17, 15, 12, 10, 12, null, null],
-    bas: [0, 3, 5, 0, 3, 5, -2, 0],
-    type: "square", bType: "sawtooth"
-  },
-  // 🏜️ 砂の国: 跳ねるようなラテン・カリプソリズム
-  "5write": {
-    tempo: 170,
-    mel: [16, 16, null, 16, 19, 16, 14, 12, 16, 16, null, 16, 14, 12, 11, null],
-    bas: [0, 7, 5, 7, 0, 7, 5, 7],
-    type: "triangle", bType: "sine"
-  },
-  // 🏙️ 都市の国: Jump Up! 風のジャジーで賑やかなスウィング
-  "6read": {
-    tempo: 150,
-    mel: [12, 16, 19, 23, 24, null, 23, 24, 19, null, 16, 17, 19, null, null, null],
-    bas: [0, 4, 7, 9, 5, 9, 7, 2],
-    type: "square", bType: "triangle"
-  },
-  // 🌊 海の国: ゆったりとした常夏リゾートのトロピカルサウンド
-  "6write": {
-    tempo: 220,
-    mel: [19, null, 16, 12, 16, null, 19, null, 21, null, 19, 16, 14, null, 12, null],
-    bas: [0, null, 5, null, 7, null, 0, null],
-    type: "sine", bType: "triangle"
-  },
-  // ❄️ 雪の国: どこか切なく透明感あふれるオルゴール風サウンド
-  "7read": {
-    tempo: 240,
-    mel: [24, null, 19, null, 16, null, 19, null, 23, null, 19, null, 16, null, 12, null],
-    bas: [0, null, null, null, 7, null, null, null],
-    type: "sine", bType: "sine"
-  },
-  // 🌋 料理の国: ダンサブルで熱気あふれるフェスティバルサウンド
-  "7write": {
-    tempo: 150,
-    mel: [12, 16, 17, 19, 17, 16, 12, null, 14, 17, 19, 21, 19, 17, 14, null],
-    bas: [0, 0, 5, 5, 7, 7, 2, 2],
-    type: "sawtooth", bType: "square"
-  },
-  // 🌕 月の国: 無重力感あふれる幻想的で静かなシンセサウンド
-  "8read": {
-    tempo: 300,
-    mel: [12, null, null, 19, null, null, 24, null, null, 19, null, null, 16, null, null, null],
-    bas: [-12, null, null, null, -5, null, null, null],
-    type: "sine", bType: "triangle"
-  },
-  // 🍄 キノコ王国: 王道マリオテーマをオマージュした明るく跳ねるフレーズ
-  "8write": {
-    tempo: 160,
-    mel: [16, 16, null, 16, null, 12, 16, null, 19, null, null, null, 7, null, null, null],
-    bas: [0, 0, 0, 0, 7, 7, 7, 7],
-    type: "square", bType: "square"
-  }
+  "4read": { tempo: 260, mel: [12, null, 15, null, 14, 12, 11, null, 7, null, 11, null, 12, null, null, null], bas: [0, null, 0, null, -5, null, -5, null], type: "sine", bType: "triangle" },
+  "4write": { tempo: 190, mel: [12, 12, 19, null, 17, 16, 17, 19, 12, null, 16, 14, 12, null, null, null], bas: [0, 0, 5, 5, 7, 7, 0, 0], type: "sawtooth", bType: "triangle" },
+  "5read": { tempo: 160, mel: [12, 15, 17, 12, 15, 17, 19, 17, 15, 17, 15, 12, 10, 12, null, null], bas: [0, 3, 5, 0, 3, 5, -2, 0], type: "square", bType: "sawtooth" },
+  "5write": { tempo: 170, mel: [16, 16, null, 16, 19, 16, 14, 12, 16, 16, null, 16, 14, 12, 11, null], bas: [0, 7, 5, 7, 0, 7, 5, 7], type: "triangle", bType: "sine" },
+  "6read": { tempo: 150, mel: [12, 16, 19, 23, 24, null, 23, 24, 19, null, 16, 17, 19, null, null, null], bas: [0, 4, 7, 9, 5, 9, 7, 2], type: "square", bType: "triangle" },
+  "6write": { tempo: 220, mel: [19, null, 16, 12, 16, null, 19, null, 21, null, 19, 16, 14, null, 12, null], bas: [0, null, 5, null, 7, null, 0, null], type: "sine", bType: "triangle" },
+  "7read": { tempo: 240, mel: [24, null, 19, null, 16, null, 19, null, 23, null, 19, null, 16, null, 12, null], bas: [0, null, null, null, 7, null, null, null], type: "sine", bType: "sine" },
+  "7write": { tempo: 150, mel: [12, 16, 17, 19, 17, 16, 12, null, 14, 17, 19, 21, 19, 17, 14, null], bas: [0, 0, 5, 5, 7, 7, 2, 2], type: "sawtooth", bType: "square" },
+  "8read": { tempo: 300, mel: [12, null, null, 19, null, null, 24, null, null, 19, null, null, 16, null, null, null], bas: [-12, null, null, null, -5, null, null, null], type: "sine", bType: "triangle" },
+  "8write": { tempo: 160, mel: [16, 16, null, 16, null, 12, 16, null, 19, null, null, null, 7, null, null, null], bas: [0, 0, 0, 0, 7, 7, 7, 7], type: "square", bType: "square" }
 };
 
 const DR={"4read":"k...h...s...h.h.","4write":"k.h.s.h.k.h.s.hh","5read":"k.hhs.hhk.hhs.hh","5write":"k..hs.hk..hs.h.","6read":"k.h.s.h.k.hks.h.","6write":"k...h.h.s...h.h.","7read":"k.......s.......","7write":"kkh.skh.k.hhs.hh","8read":"k...............","8write":"k.h.s.h.k.h.s.k.","boss":"kkhkskhkkkhksk.s"};
@@ -622,7 +734,6 @@ document.addEventListener("visibilitychange",()=>{
   }catch(e){}
 });
 
-
 let TL=10;
 Object.assign(WORLD_NAMES,{"4mix":"湖の国","5mix":"雲の国","6mix":"失われた国","7mix":"奪われし国","8mix":"クッパの国","allmix":"月の国 裏","xmix":"月の国 もっと裏"});
 Object.assign(W,{"4mix":["#58c6f0","#4ab8e4","#0d4f78",["🏞️","🦆","🌴","⛵","🐟","🪷"]],"5mix":["#fff4e0","#ffd9ec","#e57fb0",["☁️","🎈","🕊️","🌈","⭐","🪁"]],"6mix":["#2f5d3c","#3a7048","#0a1f15",["🗿","🌿","🪴","🏛️","🦎","🌫️"]],"7mix":["#5a2a30","#6e3a34","#1a0a10",["🏚️","💀","🔥","🐲","⚔️","🪦"],"c"],"8mix":["#c2310a","#e0520e","#2a0500",["🌋","🔥","🐢","⛓️","👹","💥"]],"allmix":["#6b6b8a","#585878","#101028",["🌗","🌌","🛸","☄️","🪐","⭐"]],"xmix":["#2a0a3a","#3a1050","#08000f",["🌑","👁️","🕳️","☄️","💫","🌌"]]});
@@ -637,14 +748,15 @@ Object.assign(BGM_DATA,{
 "allmix":{tempo:280,mel:[12,null,null,null,19,null,18,null,15,null,null,null,14,null,null,null],bas:[-12,null,null,null,-7,null,null,null],type:"sine",bType:"triangle"},
 "xmix":{tempo:150,mel:[12,13,12,null,15,14,15,null,19,18,19,null,12,null,null,null],bas:[0,0,1,1,0,0,-1,-1],type:"sawtooth",bType:"square"}});
 Object.assign(DR,{"4mix":"k...h...s...h...","5mix":"k.h.h.s.k.h.h.s.","6mix":"k.......s...h...","7mix":"k...s...k...s.h.","8mix":"k.k.s.hkk.k.s.hs","allmix":"k...............","xmix":"kkhkshhkkhhksk.s"});
-/* ===== ちきゅうぎ ===== */
+
+/* ===== Three.js 3Dちきゅうぎ（2Dフォールバック付き） ===== */
 const ORD=["4read","4write","4mix","5read","5write","5mix","6read","6write","6mix","7read","7write","7mix","8read","8write","8mix","allmix","xmix"];
 const ICON={"4read":"🎩","4write":"🦖","5read":"🌲","5write":"🏜️","6read":"🏙️","6write":"🌊","7read":"❄️","7write":"🌋","8read":"🌕","8write":"🍄","4mix":"🏞️","5mix":"☁️","6mix":"🗿","7mix":"🏚️","8mix":"🏯","allmix":"🌗","xmix":"🌑"};
 const GL={"4":"7級","5":"6級","6":"5級","7":"4級","8":"3級","all":"全級","x":"4〜3級・1問7秒"},ML={read:"よみ",write:"かき",mix:"よみ＋かき"};
 function split(k){const m=k.match(/(read|write|mix)$/)[1];return[k.slice(0,-m.length),m]}
 const LAT=[18,-12,28,-22,10,-30,24,-8,32,-18,14,-26,22,-4,30,-20,8];
 const PT=ORD.map((k,n)=>({k,la:LAT[n]*Math.PI/180,lo:n*2*Math.PI/ORD.length}));
-let rot=0,vel=0,spin=.002,selT=null,sel=ORD[0],drag=null,gm=0,mk=[],stm={},cw=0,ch=340,dpr=1,sd=7;
+let rot=0,vel=0,spin=.0025,selT=null,sel=ORD[0],drag=null,gm=0,mk=[],stm={},cw=320,ch=340,dpr=1,sd=7;
 try{const l=localStorage.getItem("kj-last");if(ORD.includes(l))sel=l}catch(e){}
 rot=-PT.find(p=>p.k===sel).lo;
 const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -652,34 +764,201 @@ const LB=[],CL=[];for(let c=0;c<11;c++){const la=(rnd()-.5)*2.2,lo=rnd()*6.28;fo
 for(let c=0;c<14;c++)CL.push({la:(rnd()-.5)*2.4,lo:rnd()*6.28,r:.07+rnd()*.08});
 const cT=Math.cos(.35),sT=Math.sin(.35);
 function pj(la,lo,off){const a=lo+rot*(off||1),x=Math.cos(la)*Math.sin(a),y=Math.sin(la),z=Math.cos(la)*Math.cos(a);return{x,y:y*cT-z*sT,z:y*sT+z*cT}}
-function gsize(){const c=$("gc"),w=c.parentElement.clientWidth;if(!w)return;dpr=window.devicePixelRatio||1;cw=w-16;c.style.width=cw+"px";c.style.height=ch+"px";c.width=cw*dpr;c.height=ch*dpr}
+
+let gRenderer=null, gScene=null, gCamera=null, gEarthGroup=null, gClouds=null, gPins=[], gRay=null, gPointer=null, globeFailed=false;
+
+function initGlobe3D() {
+  if (globeFailed || gRenderer || typeof window.THREE === "undefined") return;
+  try {
+    const canvas = $("gc");
+    const w = Math.max(240, cw || 320);
+    const h = ch || 340;
+    gRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    gRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    gRenderer.setSize(w, h, false);
+
+    gScene = new THREE.Scene();
+    gCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 50);
+    gCamera.position.set(0, 0.7, 5.1);
+    gCamera.lookAt(0, 0, 0);
+
+    const keyLight = new THREE.DirectionalLight(0xfff8dc, 1.7);
+    keyLight.position.set(4, 5, 6);
+    const rimLight = new THREE.PointLight(0x66d9ff, 1.3, 15);
+    rimLight.position.set(-4, -2, 3);
+    gScene.add(new THREE.AmbientLight(0x9bc4ff, 0.95), keyLight, rimLight);
+
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = [];
+    for (let i = 0; i < 180; i++) {
+      starPos.push((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10, -2 - Math.random() * 6);
+    }
+    starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
+    gScene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffe885, size: 0.06 })));
+
+    gEarthGroup = new THREE.Group();
+    gScene.add(gEarthGroup);
+
+    const earthMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.5, 36, 36),
+      new THREE.MeshPhongMaterial({ color: 0x1b75d0, shininess: 40, specular: 0x66ccff })
+    );
+    gEarthGroup.add(earthMesh);
+
+    // 大陸パッチを球面上に配置
+    LB.forEach((b) => {
+      const patch = new THREE.Mesh(
+        new THREE.SphereGeometry(b.r * 1.45, 12, 12),
+        new THREE.MeshLambertMaterial({ color: b.c === "#d9c27a" ? 0xe5c76b : 0x57c437 })
+      );
+      const r = 1.48;
+      patch.position.set(
+        r * Math.cos(b.la) * Math.sin(b.lo),
+        r * Math.sin(b.la),
+        r * Math.cos(b.la) * Math.cos(b.lo)
+      );
+      gEarthGroup.add(patch);
+    });
+
+    gClouds = new THREE.Mesh(
+      new THREE.SphereGeometry(1.56, 28, 28),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.9 })
+    );
+    gEarthGroup.add(gClouds);
+
+    const atmo = new THREE.Mesh(
+      new THREE.SphereGeometry(1.64, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0x8be0ff, transparent: true, opacity: 0.12, wireframe: true })
+    );
+    gEarthGroup.add(atmo);
+
+    // 各国の3Dピン（球体ヘッド＋台座）
+    const headGeo = new THREE.SphereGeometry(0.11, 14, 14);
+    PT.forEach((o) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffd400,
+        emissive: 0xffaa00,
+        emissiveIntensity: 0.4,
+        roughness: 0.25
+      });
+      const pin = new THREE.Mesh(headGeo, mat);
+      const r = 1.62;
+      pin.position.set(
+        r * Math.cos(o.la) * Math.sin(o.lo),
+        r * Math.sin(o.la),
+        r * Math.cos(o.la) * Math.cos(o.lo)
+      );
+      pin.userData = { key: o.k };
+      gEarthGroup.add(pin);
+      gPins.push(pin);
+    });
+
+    gRay = new THREE.Raycaster();
+    gPointer = new THREE.Vector2();
+  } catch (e) {
+    globeFailed = true;
+    gRenderer = null;
+  }
+}
+
+function gsize(){
+  const c=$("gc");
+  const w=(c.parentElement&&c.parentElement.clientWidth)||Math.min(448, window.innerWidth-32);
+  dpr=Math.min(window.devicePixelRatio||1, 2);
+  cw=Math.max(240, w-16);
+  c.style.width=cw+"px";
+  c.style.height=ch+"px";
+  if(gRenderer&&gCamera){
+    gRenderer.setPixelRatio(dpr);
+    gRenderer.setSize(cw, ch, false);
+    gCamera.aspect = cw / ch;
+    gCamera.updateProjectionMatrix();
+  } else {
+    c.width=cw*dpr;
+    c.height=ch*dpr;
+  }
+}
 function panel(){const[g,m]=split(sel),b=bestGet(g,m);$("wi").textContent=ICON[sel];$("wn").textContent=WORLD_NAMES[sel];$("wl").textContent="漢検 "+GL[g]+" ・ "+ML[m]+" | "+(b?"🏆 "+b+"点":"記録なし")+(stm[sel]?" ⭐":"")}
-function globeRefresh(){gsize();try{stm=JSON.parse(localStorage.getItem("kj-st")||"{}")}catch(e){stm={}}panel()}
+function globeRefresh(){gsize();initGlobe3D();try{stm=JSON.parse(localStorage.getItem("kj-st")||"{}")}catch(e){stm={}}panel()}
 function pick(k){sel=k;selT=-PT.find(p=>p.k===k).lo;sfx("click");panel()}
-function gdraw(){if(!cw)return;const x=$("gc").getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);
-const cx=cw/2,cy=ch/2,R=Math.min(cw,ch)*.42;
-x.save();x.shadowColor="#8fd8ff";x.shadowBlur=30;x.fillStyle="#1d6fd0";x.beginPath();x.arc(cx,cy,R,0,6.29);x.fill();x.restore();
-const g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,"#5cc4ff");g.addColorStop(1,"#0a3f9a");x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,6.29);x.fill();
-x.save();x.beginPath();x.arc(cx,cy,R,0,6.29);x.clip();
-const blob=(b,off,col,al)=>{const p=pj(b.la,b.lo,off);if(p.z<=0)return;const px=cx+R*p.x,py=cy-R*p.y;x.globalAlpha=al;x.fillStyle=col;x.beginPath();x.ellipse(px,py,R*b.r*p.z,R*b.r,Math.atan2(py-cy,px-cx),0,6.29);x.fill()};
-LB.forEach(b=>blob(b,1,b.c,1));CL.forEach(b=>blob(b,1.25,"#fff",.55));x.globalAlpha=1;
-const sh=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.2,cx,cy,R*1.05);sh.addColorStop(0,"rgba(255,255,255,.18)");sh.addColorStop(.6,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,40,.55)");x.fillStyle=sh;x.fillRect(0,0,cw,ch);x.restore();
-mk=[];PT.forEach(o=>{const p=pj(o.la,o.lo);if(p.z>.05)mk.push({k:o.k,px:cx+R*p.x,py:cy-R*p.y,z:p.z})});mk.sort((a,b)=>a.z-b.z);
-x.textAlign="center";x.textBaseline="middle";
-mk.forEach(m=>{const s=m.k===sel,sz=(22+14*m.z)*(s?1.25+.1*Math.sin(gm/6):1);
-x.fillStyle=s?"#ffd400":"rgba(255,255,255,.92)";x.strokeStyle="#1c2a4a";x.lineWidth=3;x.beginPath();x.arc(m.px,m.py,sz*.72,0,6.29);x.fill();x.stroke();
-x.font=sz*.95+"px sans-serif";x.fillStyle="#000";x.fillText(ICON[m.k],m.px,m.py+1);
-if(stm[m.k])x.fillText("⭐",m.px+sz*.6,m.py-sz*.6);
-if(s||m.z>.7){x.font="bold 12px sans-serif";x.lineWidth=4;x.strokeStyle="#1c2a4a";x.strokeText(WORLD_NAMES[m.k],m.px,m.py+sz*.95);x.fillStyle="#fff";x.fillText(WORLD_NAMES[m.k],m.px,m.py+sz*.95)}})}
+
+// フォールバック用 2D地球儀描画
+function gdraw2D(){
+  const c=$("gc"),x=c.getContext("2d");if(!x)return;
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);
+  const cx=cw/2,cy=ch/2,R=Math.min(cw,ch)*.42;
+  x.save();x.shadowColor="#8fd8ff";x.shadowBlur=30;x.fillStyle="#1d6fd0";x.beginPath();x.arc(cx,cy,R,0,6.29);x.fill();x.restore();
+  const g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,"#5cc4ff");g.addColorStop(1,"#0a3f9a");x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,6.29);x.fill();
+  x.save();x.beginPath();x.arc(cx,cy,R,0,6.29);x.clip();
+  const blob=(b,off,col,al)=>{const p=pj(b.la,b.lo,off);if(p.z<=0)return;const px=cx+R*p.x,py=cy-R*p.y;x.globalAlpha=al;x.fillStyle=col;x.beginPath();x.ellipse(px,py,R*b.r*p.z,R*b.r,Math.atan2(py-cy,px-cx),0,6.29);x.fill()};
+  LB.forEach(b=>blob(b,1,b.c,1));CL.forEach(b=>blob(b,1.25,"#fff",.55));x.globalAlpha=1;
+  const sh=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.2,cx,cy,R*1.05);sh.addColorStop(0,"rgba(255,255,255,.18)");sh.addColorStop(.6,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,40,.55)");x.fillStyle=sh;x.fillRect(0,0,cw,ch);x.restore();
+  mk=[];PT.forEach(o=>{const p=pj(o.la,o.lo);if(p.z>.05)mk.push({k:o.k,px:cx+R*p.x,py:cy-R*p.y,z:p.z})});mk.sort((a,b)=>a.z-b.z);
+  x.textAlign="center";x.textBaseline="middle";
+  mk.forEach(m=>{const s=m.k===sel,sz=(22+14*m.z)*(s?1.25+.1*Math.sin(gm/6):1);
+  x.fillStyle=s?"#ffd400":"rgba(255,255,255,.92)";x.strokeStyle="#1c2a4a";x.lineWidth=3;x.beginPath();x.arc(m.px,m.py,sz*.72,0,6.29);x.fill();x.stroke();
+  x.font=sz*.95+"px sans-serif";x.fillStyle="#000";x.fillText(ICON[m.k],m.px,m.py+1);
+  if(stm[m.k])x.fillText("⭐",m.px+sz*.6,m.py-sz*.6);
+  if(s||m.z>.7){x.font="bold 12px sans-serif";x.lineWidth=4;x.strokeStyle="#1c2a4a";x.strokeText(WORLD_NAMES[m.k],m.px,m.py+sz*.95);x.fillStyle="#fff";x.fillText(WORLD_NAMES[m.k],m.px,m.py+sz*.95)}});
+}
+
+function gdraw(){
+  if(!cw)gsize();
+  initGlobe3D();
+  if(gRenderer && gScene && gCamera && gEarthGroup){
+    gEarthGroup.rotation.y = rot;
+    gEarthGroup.rotation.x = 0.25;
+    if(gClouds) gClouds.rotation.y = gm * 0.004;
+    gPins.forEach((pin)=>{
+      const isSel = pin.userData.key === sel;
+      const pulse = isSel ? 1.55 + 0.25 * Math.sin(gm / 6) : 1.0;
+      pin.scale.setScalar(pulse);
+      pin.material.color.setHex(isSel ? 0xffd400 : (stm[pin.userData.key] ? 0x69f0ae : 0xff5252));
+      pin.material.emissive.setHex(isSel ? 0xffb300 : 0x220000);
+    });
+    gRenderer.render(gScene, gCamera);
+
+    mk=[];
+    PT.forEach(o=>{
+      const p=pj(o.la,o.lo);
+      if(p.z>.05){
+        const cx=cw/2, cy=ch/2, R=Math.min(cw,ch)*.36;
+        mk.push({k:o.k,px:cx+R*p.x,py:cy-R*p.y,z:p.z});
+      }
+    });
+  } else {
+    gdraw2D();
+  }
+}
+
 function gloop(){gm++;if($("s-start").classList.contains("on")){
 if(!drag){if(selT!==null){const d=((selT-rot+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;rot+=d*.12;if(Math.abs(d)<.002)selT=null}else{rot+=vel+spin;vel*=.95;if(Math.abs(vel)<.0015)vel=0}}
 gdraw()}requestAnimationFrame(gloop)}
+
 const gc=$("gc");
 gc.onpointerdown=e=>{audioInit();try{gc.setPointerCapture(e.pointerId)}catch(_){}drag={lx:e.clientX,mv:0};spin=0;selT=null;vel=0};
 gc.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.lx;drag.lx=e.clientX;drag.mv+=Math.abs(dx);rot+=dx*.007;vel=dx*.007};
-gc.onpointerup=e=>{if(drag&&drag.mv<8){const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let bt=null,bd=34;mk.forEach(m=>{const d=Math.hypot(m.px-px,m.py-py);if(d<bd){bd=d;bt=m}});if(bt)pick(bt.k)}drag=null};
+gc.onpointerup=e=>{
+  if(drag&&drag.mv<8){
+    const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+    if(gRay && gPointer && gCamera && gPins.length){
+      gPointer.x = (px / r.width) * 2 - 1;
+      gPointer.y = -(py / r.height) * 2 + 1;
+      gRay.setFromCamera(gPointer, gCamera);
+      const hits = gRay.intersectObjects(gPins, false);
+      if(hits.length && hits[0].object.userData.key){
+        pick(hits[0].object.userData.key);
+        drag=null;
+        return;
+      }
+    }
+    let bt=null,bd=40;mk.forEach(m=>{const d=Math.hypot(m.px-px,m.py-py);if(d<bd){bd=d;bt=m}});if(bt)pick(bt.k);
+  }
+  drag=null;
+};
 gc.onpointercancel=()=>{drag=null};
 $("go").onclick=()=>{const[g,m]=split(sel);G=g;M=m;try{localStorage.setItem("kj-last",sel)}catch(e){}sfx("jingle");start()};
-addEventListener("resize",gsize);gloop();
+addEventListener("resize",gsize);
 home();
+gloop();
 </script></body></html>
