@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 <html lang="ja">
+<!--
+  きもちを つたえる アプリ
+  構成: style = 基本スタイル → VIVANT風テーマ
+        body = 表示エリア / カード / タブ / せってい / とうろく
+        script = データ → ほぞん → こえ → 表示 → カード → かく → とうろく
+                 → せってい → フリック → 背景の演出 → はじめ
+-->
 <head>
 <meta charset="utf-8">
 <title>きもちボード</title>
@@ -126,7 +133,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 .wbtn{display:flex;gap:8px}
 .wbtn .big{flex:1;height:64px;font-size:24px;border-radius:20px}
-.wbtn .icon{width:64px;height:64px;border-radius:20px}
 .whead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wlab{font-size:15px;opacity:.8}
 .wbtn .save{flex:1;height:64px;font-size:20px;border-radius:20px;background:var(--ink);color:var(--bg)}
@@ -178,7 +184,7 @@ input[type=text],select{
 @media (max-height:640px){.stage{height:84px}.stage .big{font-size:46px}}
 @media (prefers-reduced-motion:reduce){.stage.pop .big{animation:none}.card{transition:none}}
 
-/* VIVANT-inspired: field command terminal, sand and signal red */
+/* ========== VIVANT風テーマ(上の 基本スタイルを 上書き) ========== */
 :root{
   --bg:#101311; --bg-a:rgba(188,145,74,.16); --bg-b:rgba(142,35,27,.22);
   --ink:#eee7d4; --panel:#1b201c; --line:#555448;
@@ -191,9 +197,7 @@ input[type=text],select{
 body{background:radial-gradient(ellipse at 50% 0%,rgba(133,103,59,.22),transparent 58%),linear-gradient(160deg,#161916,#0d100f 70%);font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif;letter-spacing:.025em}
 #app{gap:9px;padding:10px 11px;max-width:680px}
 .stage{border:1px solid rgba(211,186,129,.28);border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.4);}
-.stage:before{content:"TACTICAL COMMS  /  07";position:absolute;top:7px;left:14px;font:700 9px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#c7a66b;opacity:.82}
-.stage .big{margin-top:14px}
-.stage .say{margin-top:13px;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.stage .say{text-shadow:0 1px 12px rgba(0,0,0,.5)}
 .gear{border-radius:4px;background:#222720;border:1px solid #68634e;color:#e4d7b7;box-shadow:none}
 .grid{gap:8px}
 .card{border-radius:5px;border:1px solid rgba(218,194,146,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025),0 4px 0 rgba(0,0,0,.55),0 10px 18px rgba(0,0,0,.25);background-image:linear-gradient(145deg,rgba(255,240,209,.10),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--c1),#292a24 92%)}
@@ -215,11 +219,9 @@ input[type=text],select,.wbox textarea{background:#101411;border-color:#5a5546;c
 .seg button,.btns button,.wrecent button{background:#20251f;border-color:#5a5546;color:#eee7d4;border-radius:4px}
 .seg button[aria-pressed="true"]{background:#a52b24;border-color:#c9553c;color:#fff}
 .btns .ok{background:#a52b24;border-color:#c9553c}
-.wedit{background:#20251f;border-color:#5a5546;border-radius:4px;color:#eee7d4}
 .wrecent .item.editing>button:first-child{border-color:#df7056}
-@media(max-height:640px){.stage:before{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-/* Hand drawn inline illustrations replace the main pictograms on cards */
+/* ---- カードの イラスト(SVG) ---- */
 .card .e.illustration{position:relative;display:block;flex:1 1 0;width:100%;max-width:118px;height:auto;min-height:0;max-height:94px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
 .card .illustration svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
 .card .t{flex:none;max-width:100%;padding:0 2px;overflow-wrap:anywhere;position:relative;z-index:1}
@@ -312,20 +314,20 @@ const TABS = [
     ["🥰","だいすき","だいすきだよ"],["😣","いや","いやなの"],["😌","ほっとした","ほっとしたよ"]] },
   { label: "ほしい", icon: "🙋", color: "--c2", kind: "cards", cards: [
     ["💧","おみず","おみずが のみたいな"],["🍚","ごはん","ごはんが たべたいな"],["🚽","トイレ","トイレに いきたいの"],
-    ["🧸","あそぶ","あそびたいな"],["🛏️","やすむ","ちょっと やすみたいな"],["🏠","おうち","おうちに かえりたいな"],
+    ["⚽","あそぶ","あそびたいな"],["🛋️","やすむ","ちょっと やすみたいな"],["🏠","おうち","おうちに かえりたいな"],
     ["🤝","てつだって","てつだってほしいな"],["➕","もっと","もっと ほしいな"],["✋","おわり","もう おしまいにするね"],
     ["📖","ほん","ほんが よみたいな"],["🎵","おんがく","おんがくが ききたいな"],["🫂","ぎゅっ","ぎゅっと してほしいな"]] },
   { label: "からだ", icon: "🤕", color: "--c3", kind: "cards", cards: [
-    ["🤕","あたま","あたまが いたいよう"],["🤢","おなか","おなかが いたいよう"],["😵","きもちわるい","きもちが わるいの"],
+    ["🤕","あたま","あたまが いたいよう"],["😣","おなか","おなかが いたいよう"],["🤢","きもちわるい","きもちが わるいの"],
     ["🥵","あつい","あついよう"],["🥶","さむい","さむいよう"],["🦷","は","はが いたいよう"],
-    ["👂","みみ","おみみが いたいよう"],["🖐️","かゆい","かゆいよう"],["🤧","はな","はなが ずるずるするの"]] },
+    ["👂","みみ","おみみが いたいよう"],["🦟","かゆい","かゆいよう"],["🤧","はな","はなが ずるずるするの"]] },
   { label: "へんじ", icon: "💬", color: "--c4", kind: "cards", cards: [
     ["⭕","はい","うん、そうだよ"],["❌","いいえ","ううん、ちがうよ"],["🙏","ありがとう","ありがとう、うれしいな"],
     ["🙇","ごめんね","ごめんね、ゆるしてね"],["❓","わからない","わからないよう"],["⏳","まって","ちょっと まってね"],
-    ["🌅","おはよう","おはよう"],["👋","さようなら","ばいばい、またね"],["👍","いいよ","いいよ、だいじょうぶだよ"],
+    ["🌞","おはよう","おはよう"],["👋","さようなら","ばいばい、またね"],["👍","いいよ","いいよ、だいじょうぶだよ"],
     ["🙌","やったー","やったあ、うれしいな"],["🆘","たすけて","たすけて、おねがい"],["📣","きいて","ねえねえ、きいて"]] },
   { label: "じぶん", icon: "⭐", color: "--c5", kind: "mine" },   // じぶんで とうろくした ことば
-  { label: "かく",   icon: "⌨️", color: "--c4", kind: "write" }   // もじを うって よむ
+  { label: "かく",   icon: "✏️", color: "--c4", kind: "write" }   // もじを うって よむ
 ];
 
 /* ==================== 状態と ほぞん ==================== */
@@ -338,9 +340,11 @@ const state = {
 let voices = [];
 
 const $ = id => document.getElementById(id);
+// 部品づくりの 小さな 道具
 function el(tag, props = {}) { return Object.assign(document.createElement(tag), props); }
 function fill(node, ...kids) { node.textContent = ""; node.append(...kids); }
 
+// ほぞんした せってい・ことばを よみこむ
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -355,6 +359,7 @@ function load() {
   } catch (e) { /* よみこめなければ はじめの状態 */ }
 }
 
+// いまの せってい・ことばを この端末に ほぞん
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -368,6 +373,7 @@ function save() {
 }
 
 /* ==================== こえ ==================== */
+// 日本語の こえを さがす
 function loadVoices() {
   const note = $("note");
   if (!("speechSynthesis" in window)) {
@@ -390,6 +396,7 @@ function loadVoices() {
   note.textContent = "";
 }
 
+// 文を こえに だして よむ
 function speak(text) {
   if (!("speechSynthesis" in window) || !text) return;
   speechSynthesis.cancel();
@@ -406,6 +413,7 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // 演出で エラーが おきても、こえや がめんは かならず うごかす
 function safely(fn) { try { fn(); return true; } catch (e) { return false; } }
 
+// 上の 表示エリアに 絵と ことばを だす
 function show(icon, text) {
   const big = $("big"), say = $("say"), stage = $("stage");
   big.textContent = icon;
@@ -453,6 +461,7 @@ function animateGrid(grid, dir) {
 function announce(text) { show("💬", text); speak(text); }
 
 /* ==================== タブとカード ==================== */
+// 下の タブを つくる
 function renderTabs() {
   fill($("tabs"), ...TABS.map((tab, i) => {
     const b = el("button", { className: "tab", onclick: () => selectTab(i) });
@@ -473,6 +482,7 @@ function selectTab(i, dir = 0) {   // dir: 1=みぎから / -1=ひだりから �
   if (!reduced()) animateGrid($("grid"), dir);
 }
 
+// えらんだ タブの 中身を つくる
 function renderGrid() {
   const grid = $("grid"), tab = TABS[state.tab];
   const keepScroll = grid.dataset.tab === String(state.tab) ? grid.scrollTop : 0;   // おなじタブなら いちを おぼえておく
@@ -519,32 +529,10 @@ function renderGrid() {
   grid.scrollTop = keepScroll;
 }
 
-function itemIllustration(label) {
-  const drawings = [
-    [/おみず|のど/, '<path d="M20 5h23l-3 47H23z" fill="#d9edf0"/><path d="M22 32h19l-1 18H23z" fill="#75b9d0"/>'],
-    [/ごはん|たべ|おやつ/, '<path d="M8 30q3 23 23 23t23-23z" fill="#e8d5ae"/><path d="M13 27q4-14 18-14t18 14z" fill="#fff1cf"/>'],
-    [/トイレ/, '<path d="M17 8h25v20H17z" fill="#dce3df"/><path d="M15 29h30q-2 18-15 18T15 29z" fill="#f1eee3"/>'],
-    [/あそぶ/, '<circle cx="31" cy="20" r="12" fill="#c58e60"/><circle cx="19" cy="11" r="6" fill="#c58e60"/><circle cx="43" cy="11" r="6" fill="#c58e60"/><path d="M14 34q17-15 34 0v14q-17 13-34 0z" fill="#b67c54"/>'],
-    [/やす|ねむ|ベッド/, '<path d="M7 35h48v14H7z" fill="#d8c59a"/><path d="M8 30h16q7 0 7 7v4H8z" fill="#eee6d2"/><path d="M9 48v8m44-8v8" stroke="#514536" stroke-width="4"/>'],
-    [/おうち|かえ/, '<path d="M6 28L31 7l25 21v27H8z" fill="#d3bd91"/><path d="M3 29L31 5l28 24" fill="none" stroke="#594637" stroke-width="5"/><path d="M25 37h13v18H25z" fill="#8f6546"/>'],
-    [/てつだ|たすけて/, '<path d="M8 42l14-20q4-4 7 0l-8 13 13-22q4-4 7 0L33 33l11-16q5-3 7 2L40 39l7-8q5-2 6 3L39 53H20z" fill="#e4bd91"/>'],
-    [/もっと|プラス/, '<circle cx="31" cy="31" r="24" fill="#e5c46f"/><path d="M31 17v28M17 31h28" stroke="#fff7df" stroke-width="6"/>'],
-    [/おわり|おしまい/, '<path d="M18 52V24q0-6 5-6t5 6v11-22q0-6 6-6t6 6v22-16q0-6 6-6t6 6v18q-1 16-15 20z" fill="#e6bc91"/>'],
-    [/ほん|よみ/, '<path d="M7 12q14-5 24 3v38q-10-8-24-3z" fill="#b86d4e"/><path d="M55 12q-14-5-24 3v38q10-8 24-3z" fill="#e7d7b4"/><path d="M13 22h12m-12 6h12m16-6h9m-9 6h9" stroke="#8e7758" stroke-width="2"/>'],
-    [/おんがく|うた/, '<path d="M35 8v35q-4 7-13 4-8-4 1-10 4-2 8 0V15l21-5v28q-4 7-13 4-8-4 1-10 4-2 8 0V17z" fill="#bd7954"/>'],
-    [/ぎゅっ|だっこ/, '<circle cx="20" cy="18" r="10" fill="#e7bc91"/><circle cx="42" cy="18" r="10" fill="#d99f7b"/><path d="M6 53q0-23 14-23t14 23m-4 0q0-23 14-23t14 23" fill="#d6b77d"/><path d="M22 37l9 8 9-8" fill="none" stroke="#bd5546" stroke-width="3"/>'],
-    [/あたま|はな|みみ|かゆ|おなか|きもちわるい|あつ|さむ|はが/, '<circle cx="31" cy="29" r="22" fill="#e7b98c"/><path d="M22 26h2m15 0h2m-17 15q7-6 14 0" stroke="#594638" stroke-width="3"/><path d="M31 4v-5m-4 0h8" stroke="#bd5546" stroke-width="3"/>'],
-    [/はい|いいよ|ありがとう/, '<circle cx="31" cy="31" r="24" fill="#668367"/><path d="M17 31l9 9 20-21" fill="none" stroke="#f7f0dc" stroke-width="6"/>'],
-    [/いいえ|ちが/, '<circle cx="31" cy="31" r="24" fill="#a75a4b"/><path d="M21 21l20 20m0-20L21 41" stroke="#fff0dc" stroke-width="6"/>'],
-    [/わからない|なに/, '<circle cx="31" cy="31" r="24" fill="#d7b96e"/><path d="M23 23q1-10 10-10 12 1 10 11-1 6-11 10v5m0 7v1" fill="none" stroke="#fff8e9" stroke-width="5"/>'],
-    [/まって/, '<path d="M17 8h28M17 54h28M20 10q0 12 11 20Q20 39 20 52m22-42q0 12-11 20 11 9 11 22" fill="#e4d1a8"/>'],
-    [/おはよう|あさ/, '<circle cx="31" cy="32" r="15" fill="#e7bc66"/><path d="M31 3v9m0 40v8M3 32h10m36 0h10M11 12l7 7m26 26 7 7m0-40-7 7M18 45l-7 7" stroke="#e7bc66" stroke-width="4"/>'],
-    [/さようなら|ばいばい/, '<path d="M19 53V25q0-5 5-5t5 5v10-20q0-5 5-5t5 5v20-14q0-5 5-5t5 5v21q0 12-13 12z" fill="#e7bc91"/>'],
-    [/きいて|へんじ/, '<path d="M7 22h24l22-13v44L31 40H7z" fill="#c99656"/><path d="M18 40l8 15h9l-7-18" fill="#e7bc91"/>']
-  ];
-  const found = drawings.find(([pattern]) => pattern.test(label));
-  return found ? '<g transform="translate(2 38) scale(.62)" stroke="#4c4032" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' + found[1] + '</g>' : '';
-}
+const TUMMY_ART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 6h40l24 22-13 14-7-6v58H26V36l-7 6L6 28z" fill="#f4d35e" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="66" r="21" fill="#e5484d"/><path d="M55 49 40 69h10l-5 17 17-23H51z" fill="#fff"/></svg>';
+const PAIN_MARK = ["は", "みみ"];   // いたい しるしを そえる カード
+
+// カードの絵: 人物が もつ スマホから 吹き出しが でる
 function cardFace(icon, label) {
   const art = el("span", { className: "e illustration" });
   const sad = /かなしい|いや|こわい|しんぱい|いたい|きもちわるい|ごめん|わからない/.test(label);
@@ -554,13 +542,20 @@ function cardFace(icon, label) {
   const eyes = sleepy ? '<path d="M57 68q4 4 8 0m30 0q4 4 8 0"/>' : '<ellipse cx="61" cy="69" rx="5" ry="7" fill="#fff8e9" stroke="none"/><ellipse cx="99" cy="69" rx="5" ry="7" fill="#fff8e9" stroke="none"/><circle cx="62" cy="70" r="2.5" fill="#302720" stroke="none"/><circle cx="98" cy="70" r="2.5" fill="#302720" stroke="none"/>';
   const mouth = sad ? '<path d="M70 94q10-12 20 0"/>' : happy ? '<path d="M68 87q12 19 24 0"/>' : '<path d="M71 92q9-5 18 0"/>';
   const face = '<g fill="none" stroke="#382c24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' + brows + eyes + mouth + '</g>';
-  const prop = itemIllustration(label);
-  const accent = sad ? "#6f8ca0" : happy ? "#d79b55" : "#73806a";
-  const sparkle = happy ? '<path d="M25 37v14m-7-7h14M133 45v12m-6-6h12" stroke="#f2cc73" stroke-width="3" stroke-linecap="round"/>' : "";
-  art.innerHTML = `<svg viewBox="0 0 160 136" role="img" aria-label="${label}を表すイラスト" xmlns="http://www.w3.org/2000/svg"><ellipse cx="80" cy="126" rx="43" ry="6" fill="#080b09" opacity=".25"/><circle cx="80" cy="69" r="59" fill="${accent}" opacity=".23"/>${sparkle}${prop}<path d="M31 128q1-39 31-43h36q30 5 31 43" fill="#d3c19b" stroke="#352f27" stroke-width="4" stroke-linejoin="round"/><path d="M43 94q-4 7 2 13l35 24h10l-8-11-30-24z" fill="#b56a3d" stroke="#624334" stroke-width="2"/><path d="M116 94q4 7-2 13l-35 24H69l8-11 30-24z" fill="#b56a3d" stroke="#624334" stroke-width="2"/><path d="M66 85l14 14 14-14" fill="#eee5d2" stroke="#b56a3d" stroke-width="2"/><path d="M45 119h70v7H45z" fill="#d07a3f" stroke="#624334" stroke-width="2"/><path d="M75 119h10v7H75z" fill="#e9c77b" stroke="#624334" stroke-width="1.5"/><path d="M64 105l3 2m26 0 3-2" stroke="#f2d5a1" stroke-width="2" stroke-linecap="round"/><path d="M47 48q1-28 33-29 33 1 34 32v28q-3 28-34 29-31-2-33-29z" fill="#e7b98c" stroke="#382c24" stroke-width="4"/><path d="M46 55q-5-34 23-40 30-8 44 17l-2 25-11-16-12-11q-13 15-40 16z" fill="#292823" stroke="#26211e" stroke-width="4" stroke-linejoin="round"/><path d="M106 27q10-8 16-1 5 6-1 12-6 6-13 2" fill="#292823" stroke="#26211e" stroke-width="3"/><path d="M112 37l6 2" stroke="#b56a3d" stroke-width="3"/><path d="M58 28q15-13 32-9m-28 15q14-11 27-10" fill="none" stroke="#62534a" stroke-width="2" stroke-linecap="round"/>${face}<path d="M60 78q5 3 9 0m22 0q5 3 9 0" stroke="#c8796c" stroke-width="3" stroke-linecap="round"/><path d="M70 112l10 8 10-8" fill="none" stroke="#d6c7a6" stroke-width="3"/><rect x="119" y="83" width="20" height="37" rx="5" fill="#262d2b" stroke="#e8ddc2" stroke-width="2.5"/><rect x="123" y="88" width="12" height="22" rx="2" fill="#9eb6a2"/><path d="M139 94q7 4 1 9m4-14q12 8 2 19" fill="none" stroke="#e1c988" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  const tint = sad ? "#dbe8f2" : happy ? "#ffe7b0" : "#f4ecd8";
+  const thing = label === "おなか"
+    ? TUMMY_ART.replace("<svg ", '<svg x="73" y="17" width="66" height="66" ')
+    : `<text x="106" y="52" font-size="60" text-anchor="middle" dominant-baseline="central"></text>`;
+  const pain = PAIN_MARK.includes(label) ? '<text x="136" y="30" font-size="30" text-anchor="middle">⚡</text>' : "";
+  art.innerHTML = `<svg viewBox="0 0 156 124" aria-hidden="true">` +
+    `<circle cx="106" cy="50" r="47" fill="${tint}" stroke="#e1c988" stroke-width="3"/><path d="M65 73L69 90L84 87Z" fill="${tint}"/>` +
+    thing + pain +
+    `<g transform="translate(-18 44) scale(.62)"><path d="M31 128q1-39 31-43h36q30 5 31 43" fill="#d3c19b" stroke="#352f27" stroke-width="4" stroke-linejoin="round"/><path d="M47 48q1-28 33-29 33 1 34 32v28q-3 28-34 29-31-2-33-29z" fill="#e7b98c" stroke="#382c24" stroke-width="4"/><path d="M46 55q-5-34 23-40 30-8 44 17l-2 25-11-16-12-11q-13 15-40 16z" fill="#292823" stroke="#26211e" stroke-width="4" stroke-linejoin="round"/><path d="M106 27q10-8 16-1 5 6-1 12-6 6-13 2" fill="#292823" stroke="#26211e" stroke-width="3"/><path d="M112 37l6 2" stroke="#b56a3d" stroke-width="3"/><path d="M58 28q15-13 32-9m-28 15q14-11 27-10" fill="none" stroke="#62534a" stroke-width="2" stroke-linecap="round"/>${face}<path d="M60 78q5 3 9 0m22 0q5 3 9 0" stroke="#c8796c" stroke-width="3" stroke-linecap="round"/>${face}</g><g transform="rotate(-8 69 103)"><rect x="58" y="86" width="22" height="35" rx="5" fill="#262d2b" stroke="#fff3d6" stroke-width="2"/><rect x="61" y="91" width="16" height="24" rx="2" fill="#a9d8b8"/><path d="M65 100v6m4-10v14m4-10v6" stroke="#24523a" stroke-width="2.4" stroke-linecap="round"/></g><ellipse cx="62" cy="114" rx="8" ry="6" fill="#e7b98c" stroke="#382c24" stroke-width="2"/><path d="M85 99q5 6 0 12m7-17q10 11 0 23" fill="none" stroke="#ffd56b" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  const mark = art.querySelector("svg > text");
+  if (mark && label !== "おなか") mark.textContent = icon;   // じぶんの 絵文字も 文字として 入れる
   return [art, el("span", { className: "t", textContent: label })];
 }
-
+// カード1まい。おすと よむ(「じぶん」は ながおしで なおす)
 function buildCard(tab, [icon, label, say], index) {
   const b = el("button", { className: "card" });
   b.style.background = `var(${tab.color})`;
@@ -587,6 +582,7 @@ function buildActionCard(icon, label, ariaLabel, onclick) {
   return b;
 }
 
+// タップと ながおしを 使いわける
 function enableLongPress(button, onLong, onTap) {
   let timer = 0, fired = false;
   button.addEventListener("pointerdown", () => {
@@ -605,11 +601,12 @@ function toggleEditMode() {
 }
 
 /* ==================== 「かく」タブ ==================== */
+// 入力らんと 履歴。履歴は タップで よむ、ながおしで なおす・けす
 function buildWritePanel() {
   const box = el("div", { className: "wbox" });
   box.innerHTML =
     '<textarea maxlength="200" rows="3" enterkeyhint="send" placeholder="ここに かいて「よむ」を おしてね" aria-label="はなしたいこと"></textarea>' +
-    '<div class="wbtn"><button class="act icon" data-role="clear" aria-label="もじを けす">🗑️</button>' +
+    '<div class="wbtn">' +
     '<button class="act save" data-role="save" hidden>💾 ほぞん</button>' +
     '<button class="act read big" data-role="read">🔊 よむ</button></div>' +
     '<div class="whead"><span class="wlab"></span></div>' +
@@ -702,7 +699,6 @@ function buildWritePanel() {
 
   q('[data-role="read"]').onclick = readInput;
   saveBtn.onclick = saveItem;
-  q('[data-role="clear"]').onclick = () => { input.value = ""; if (target >= 0) { stopEditingItem(); renderRecent(); } input.focus(); };
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); readInput(); } });
   renderRecent();
   return box;
@@ -717,6 +713,7 @@ function setFormEmoji(emoji) {
   document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.textContent === emoji));
 }
 
+// ことばの とうろく画面を ひらく(index が あれば なおす)
 function openForm(index) {
   const item = index >= 0 ? state.mine[index] : null;
   form.index = index;
@@ -782,6 +779,7 @@ function bindSegment(id, key, feedback = () => speak(GREETING)) {
   sync();
 }
 
+// せってい画面の ボタンを じゅんび
 function initSettings() {
   $("stage").addEventListener("click", e => {       // ひょうじエリアを おすと もういちど よむ
     if (e.target.closest("#openSet")) return;
@@ -802,6 +800,7 @@ function initSettings() {
 
 /* ==================== よこに フリックして タブを かえる ==================== */
 const SWIPE_MIN_PX = 50;
+// よこに フリックして タブを きりかえる
 function enableSwipe() {
   const app = $("app");
   let start = null, swipedAt = 0;
