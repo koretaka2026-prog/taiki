@@ -129,7 +129,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wbtn .icon{width:64px;height:64px;border-radius:20px}
 .whead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wlab{font-size:15px;opacity:.8}
-.wedit{height:36px;padding:0 12px;font-size:15px;font-weight:900;background:var(--panel);border:3px solid var(--line);border-radius:12px}
 .wbtn .save{flex:1;height:64px;font-size:20px;border-radius:20px;background:var(--ink);color:var(--bg)}
 [hidden]{display:none!important}
 .wrecent{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
@@ -138,8 +137,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   max-width:100%;padding:8px 12px;text-align:left;font-size:17px;font-weight:900;
   background:var(--panel);border:3px solid var(--line);border-radius:14px;
 }
-.wrecent .item.editing>button:first-child{border-color:var(--accent)}
-.wrecent .del{flex:none;padding:8px 10px;color:var(--danger)}
+.wrecent .item.editing>button:first-child,.wrecent .item.menu>button:first-child{border-color:var(--accent)}
+.wrecent .item.menu{flex-wrap:wrap;width:100%}
+.wrecent .item.menu>button:first-child{width:100%}
+.wrecent .item.menu>.op{flex:1;min-height:52px;text-align:center}
+.wrecent .del{color:var(--danger)}
 
 /* ========== 下から出る画面（せってい・とうろく） ========== */
 .sheet{position:fixed;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -610,44 +612,65 @@ function buildWritePanel() {
     '<div class="wbtn"><button class="act icon" data-role="clear" aria-label="もじを けす">🗑️</button>' +
     '<button class="act save" data-role="save" hidden>💾 ほぞん</button>' +
     '<button class="act read big" data-role="read">🔊 よむ</button></div>' +
-    '<div class="whead"><span class="wlab"></span><button class="wedit" data-role="edit"></button></div>' +
+    '<div class="whead"><span class="wlab"></span></div>' +
     '<div class="wrecent"></div>';
   const q = sel => box.querySelector(sel);
   const input = q("textarea"), list = q(".wrecent"), label = q(".wlab");
-  const saveBtn = q('[data-role="save"]'), editBtn = q('[data-role="edit"]');
-  let editing = false;   // 「なおす」モード
+  const saveBtn = q('[data-role="save"]');
+  let menu = -1;         // ながおしで メニューを ひらいた 履歴の ばんごう
   let target = -1;       // なおしている 履歴の ばんごう
 
   function stopEditingItem() { target = -1; saveBtn.hidden = true; }
 
   function renderRecent() {
-    label.textContent = `よんだ ことば（${state.recent.length}）`;
-    editBtn.hidden = !state.recent.length;
-    editBtn.textContent = editing ? "✅ おわり" : "✏️ なおす";
+    label.textContent = `よんだ ことば（${state.recent.length}）${state.recent.length ? "　ながおしで なおす・けす" : ""}`;
     if (!state.recent.length) { fill(list, el("span", { className: "empty", textContent: "まだ ないよ" })); return; }
     fill(list, ...state.recent.map((text, i) => {
-      const row = el("div", { className: "item" + (i === target ? " editing" : "") });
-      row.append(el("button", { textContent: text, onclick: () => onItem(i) }));
-      if (editing) {
-        const del = el("button", { className: "del", textContent: "🗑️", onclick: () => removeItem(i) });
-        del.setAttribute("aria-label", "けす");
-        row.append(del);
+      const row = el("div", { className: "item" + (i === target ? " editing" : "") + (i === menu ? " menu" : "") });
+      const main = el("button", { textContent: text });
+      enableLongPress(main, () => openMenu(i), () => onItem(i));              // タップ: よむ / ながおし: メニュー
+      main.addEventListener("contextmenu", e => { e.preventDefault(); openMenu(i); });   // 右クリックでも ひらく
+      row.append(main);
+      if (i === menu) {
+        row.append(
+          el("button", { className: "op", textContent: "✏️ なおす", onclick: () => editItem(i) }),
+          el("button", { className: "op del", textContent: "🗑️ けす", onclick: () => removeItem(i) }),
+          el("button", { className: "op", textContent: "✖️ やめる", onclick: () => { menu = -1; renderRecent(); } }));
       }
       return row;
     }));
   }
 
+  function openMenu(i) {
+    menu = i;
+    renderRecent();
+    const row = list.children[i];
+    if (row) row.scrollIntoView({ block: "nearest" });
+  }
+
   function onItem(i) {
     const text = state.recent[i];
+    menu = -1;
+    stopEditingItem();
     input.value = text;
-    if (editing) { target = i; saveBtn.hidden = false; input.focus(); renderRecent(); }   // なおす: 入力らんに もどす
-    else announce(text);                                                                     // ふつう: よむ
+    renderRecent();
+    announce(text);
+  }
+
+  function editItem(i) {
+    menu = -1;
+    target = i;
+    input.value = state.recent[i];
+    saveBtn.hidden = false;
+    renderRecent();
+    input.focus();
   }
 
   function removeItem(i) {
-    state.recent.splice(i, 1);
-    if (target === i) stopEditingItem();
+    menu = -1;
+    if (target === i) { stopEditingItem(); input.value = ""; }
     else if (target > i) target--;
+    state.recent.splice(i, 1);
     save();
     renderRecent();
   }
@@ -655,6 +678,7 @@ function buildWritePanel() {
   function saveItem() {
     const text = input.value.trim();
     if (target < 0 || !text) { input.focus(); return; }
+    menu = -1;
     state.recent[target] = text;
     const keep = target;
     state.recent = state.recent.filter((x, j) => j === keep || x !== text);   // おなじ ことばは 1つに
@@ -670,6 +694,7 @@ function buildWritePanel() {
     announce(text);
     celebrate(q('[data-role="read"]'));
     state.recent = [text, ...state.recent.filter(x => x !== text)].slice(0, MAX_RECENT);
+    menu = -1;
     stopEditingItem();
     save();
     renderRecent();
@@ -677,7 +702,6 @@ function buildWritePanel() {
 
   q('[data-role="read"]').onclick = readInput;
   saveBtn.onclick = saveItem;
-  editBtn.onclick = () => { editing = !editing; if (!editing) stopEditingItem(); renderRecent(); };
   q('[data-role="clear"]').onclick = () => { input.value = ""; if (target >= 0) { stopEditingItem(); renderRecent(); } input.focus(); };
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); readInput(); } });
   renderRecent();
